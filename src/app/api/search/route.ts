@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { buildResult } from "@/lib/build-result";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { GeminiError, callGeminiForDisease } from "@/lib/gemini";
+import { fetchKakaoWebSnippets } from "@/lib/kakao-web";
 import { validateQuery } from "@/lib/validate";
 import type { ApiError, SearchApiResponse } from "@/lib/types";
 
@@ -64,9 +65,12 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
     return jsonResponse({ ok: true, result: cached }, 200, { "X-Cache": "HIT" });
   }
 
-  // 2) Gemini 호출
+  // 2) 카카오 웹 검색으로 실제 의료진 성함 근거를 짧게 보강 (키 미설정·실패·타임아웃 시 빈 문자열)
+  const webSnippets = await fetchKakaoWebSnippets(query);
+
+  // 3) Gemini 호출
   try {
-    const { output, model } = await callGeminiForDisease(query);
+    const { output, model } = await callGeminiForDisease(query, webSnippets);
 
     if (!output.recognized) {
       return jsonResponse(
