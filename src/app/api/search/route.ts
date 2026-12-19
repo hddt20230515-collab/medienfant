@@ -67,9 +67,13 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
 
   // 2) 카카오 웹 검색(의료진 성함 근거 보강)과 동영상 검색(실제 EBS 〈명의〉 공식 영상 확인)을 병렬로 조회
   //    (키 미설정·실패·타임아웃 시 각각 빈 문자열 / null 로 조용히 폴백)
-  const [webSnippets, ebsVideo] = await Promise.all([
+  //    단, "아기 열나고 기침" 같은 문장 형태(공백 포함 3어절 이상) 입력은 원문 검색어로
+  //    엉뚱한 영상이 매칭될 수 있으므로 Gemini가 보정한 표준 병명(koreanName) 기반 조회를 우선한다.
+  const tokenCount = query.replace(/\s+/g, " ").trim().split(" ").filter(Boolean).length;
+  const isSentenceQuery = tokenCount >= 3;
+  const [webSnippets, rawQueryEbsVideo] = await Promise.all([
     fetchKakaoWebSnippets(query),
-    fetchVerifiedEbsMyeongUiVideo(query),
+    isSentenceQuery ? Promise.resolve(null) : fetchVerifiedEbsMyeongUiVideo(query),
   ]);
 
   // 3) Gemini 호출
@@ -96,15 +100,22 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       model,
     });
 
-    // 4) 원래 검색어로는 EBS 〈명의〉 공식 영상을 못 찾았고, Gemini가 돌려준
-    //    표준 병명(result.koreanName)이 검색어와 다르면(일상어·오타·구체 증상 검색 등)
-    //    그 표준 병명으로 한 번 더 확인해 링크를 채운다.
-    let verifiedEbsVideo = ebsVideo;
-    if (!verifiedEbsVideo) {
-      const standardName = built.koreanName.replace(/\s+/g, " ").trim();
-      if (standardName && standardName !== query) {
+    // 4) EBS 〈명의〉 공식 영상 연결
+    //    - 문장형 입력: 보정된 표준 병명(result.koreanName)으로 먼저 찾고, 못 찾으면 원문으로 보완
+    //    - 그 밖(원문 검색어로 못 찾음): 기존처럼 표준 병명이 검색어와 다르면(일상어·오타·구체 증상 검색 등)
+    //      그 표준 병명으로 한 번 더 확인해 링크를 채운다.
+    const standardName = built.koreanName.replace(/\s+/g, " ").trim();
+    let verifiedEbsVideo = rawQueryEbsVideo;
+    if (isSentenceQuery) {
+      verifiedEbsVideo = null;
+      if (standardName) {
         verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
       }
+      if (!verifiedEbsVideo && standardName !== query) {
+        verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(query);
+      }
+    } else if (!verifiedEbsVideo && standardName && standardName !== query) {
+      verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
     }
 
     const result = {

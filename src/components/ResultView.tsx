@@ -37,6 +37,11 @@ const PRIMARY_LINK =
 const SMALL_LINK =
   "inline-flex items-center gap-1 rounded-xl border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 hover:text-ink-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
 
+/** 보정 배지 판단용: 공백·문장부호를 뗀 비교 문자열 (역류성식도염 == 역류성 식도염) */
+function compactForCompare(text: string): string {
+  return text.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, "");
+}
+
 function SectionHeading({
   icon,
   title,
@@ -106,6 +111,13 @@ export default function ResultView({ result }: { result: MediMapResult }) {
   const ebsYoutubeUrl = result.links.ebsYoutubeUrl || null;
   const ebsYoutubeTitle = result.links.ebsYoutubeTitle || null;
 
+  // 입력과 표준 병명이 공백·문장부호를 빼고도 다르면(예: 중의염 → 중이염, 눈다래끼 → 다래끼)
+  // 자동 보정 안내 배지를 보여 준다. 공백 차이만 있는 경우는 띄우지 않는다.
+  const queryCompact = compactForCompare(result.query);
+  const koreanCompact = compactForCompare(result.koreanName);
+  const wasCorrected =
+    !isExample && queryCompact.length > 0 && koreanCompact.length > 0 && queryCompact !== koreanCompact;
+
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
       {/* ── 1. 쉬운 한국어 해설 (① 쉬운 요약 + ② 진료 전 체크포인트·질문) ── */}
@@ -130,6 +142,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
               </p>
             ) : null}
           </div>
+
+          {wasCorrected ? (
+            <p className="mt-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-mint-50 px-2.5 py-1 text-xs font-bold text-ink-700 ring-1 ring-inset ring-mint-300">
+                <SparklesIcon className="h-3 w-3 text-mint-600" />
+                {`입력한 '${result.query}' → '${result.koreanName}'(으)로 찾아드렸어요`}
+              </span>
+            </p>
+          ) : null}
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
             <span className="inline-flex items-center gap-1 rounded-full bg-mint-500 px-2.5 py-1 text-white shadow-sm shadow-mint-500/20">

@@ -302,7 +302,60 @@ export function extractCoreQuery(query: string): string {
   return core;
 }
 
-/** 질환명에서 관련성 판단에 쓸 핵심 단어를 뽑는다. (2글자 이상 토큰 우선) */
+/**
+ * 제목 매칭에서 제외할 불용어.
+ * 아이 증상 문장이나 일상 표현에 흔히 섞이는 일반 서술어·부위+조사 토큰이
+ * 엉뚱한 EBS 〈명의〉 영상을 매칭하지 않도록 한다.
+ * 예) "아기 열나고 기침", "배가 아파요", "목이 아프고 열이 나요"
+ */
+const EBS_KEYWORD_STOPWORDS: ReadonlySet<string> = new Set([
+  "아기",
+  "아이",
+  "어린이",
+  "아프",
+  "아파",
+  "열이",
+  "나요",
+  "해요",
+  "귀가",
+  "배가",
+  "목이",
+  "눈이",
+  "코가",
+  "증상",
+  "병원",
+  "치료",
+  // 조사·어미가 붙은 흔한 일상 표현 변형
+  "아기가",
+  "아이는",
+  "아이의",
+  "아이를",
+  "아이도",
+  "아픈",
+  "아파요",
+  "아프고",
+  "열이나요",
+  "열나요",
+  "있어요",
+  "있나요",
+  "하나요",
+  "같아요",
+  "같은",
+  "너무",
+  "자꾸",
+  "계속",
+  "그리고",
+  "그냥",
+  "조금",
+  "먹고",
+  "먹어",
+  "자고",
+  "자는",
+  "울고",
+  "우는",
+]);
+
+/** 질환명에서 관련성 판단에 쓸 핵심 단어를 뽑는다. (2글자 이상 토큰 우선, 일반 서술어·불용어 제외) */
 function extractCoreKeywords(query: string): string[] {
   const tokens = query
     .replace(/[^\p{L}\p{N}\s]+/gu, " ")
@@ -310,7 +363,9 @@ function extractCoreKeywords(query: string): string[] {
     .map((token) => normalizeForMatch(token))
     .filter(Boolean);
   const significant = tokens.filter((token) => token.length >= 2);
-  const picked = significant.length > 0 ? significant : tokens;
+  const picked = (significant.length > 0 ? significant : tokens).filter(
+    (token) => !EBS_KEYWORD_STOPWORDS.has(token),
+  );
   // 가장 긴 핵심 단어를 먼저 보도록 정렬한다.
   return [...new Set(picked)].sort((a, b) => b.length - a.length);
 }
