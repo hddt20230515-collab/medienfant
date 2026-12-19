@@ -393,7 +393,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
             <img
               src="/logo.png"
               alt="메디앙팡 로고"
-              className="h-full w-full scale-[1.5] object-cover"
+              className="h-full w-full object-cover"
             />
           </span>
           <div className="min-w-0">
