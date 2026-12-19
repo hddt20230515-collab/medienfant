@@ -430,7 +430,8 @@ export default function MediMapApp({
               메디앙팡 <span className="text-mint-600">MediEnfant</span>
             </p>
             <p className="truncate text-sm font-medium text-ink-800">
-              병명·사진으로 쉬운 해설 · 주변 병원 · 명의 찾기
+              아이부터 어른까지 우리 가족 건강 길잡이
+              <span className="hidden sm:inline"> · 소아 증상은 더 세심하게</span>
             </p>
           </div>
           <span className="ml-auto hidden shrink-0 rounded-full bg-mint-50 px-3 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300 sm:inline">
@@ -447,8 +448,9 @@ export default function MediMapApp({
             <span className="text-mint-600">쉬운 해설과 주변 병원·명의</span>까지 한눈에
           </h1>
           <p className="mt-2 text-base leading-relaxed text-ink-800">
-            예: 돌발성 난청, 역류성 식도염, 대상포진처럼 익숙한 병명을 입력하거나, 증상 부위 사진을
-            올려 보세요.
+            아이부터 어른까지 우리 가족의 증상·병명을 입력하거나, 증상 부위 사진을 올려 보세요. 소아
+            증상은 탈수·고열·호흡곤란 등 아이가 특히 주의할 점까지 더 세심하게 안내해요. (예: 돌발성
+            난청, 역류성 식도염, 대상포진)
           </p>
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -470,7 +472,7 @@ export default function MediMapApp({
                     병명으로 찾기
                   </label>
                   <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    아이 증상이나 병명을 입력해 주세요
+                    아이부터 어른까지, 증상이나 병명을 입력해 주세요
                   </p>
                 </div>
               </div>
@@ -516,7 +518,7 @@ export default function MediMapApp({
                     사진으로 찾기
                   </p>
                   <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    다친 부위·발진·외상 사진을 올려 주세요
+                    아이부터 어른까지, 다친 부위·발진·외상 사진을 올려 주세요
                   </p>
                 </div>
               </div>
