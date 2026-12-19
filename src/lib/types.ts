@@ -120,10 +120,17 @@ export interface SourceCard {
   searchUrl: string;
 }
 
-/** 이미지·다이어그램 외부 검색 링크 */
-export interface SearchLinks {
+/** 이미지·다이어그램 외부 검색 링크 + 검증된 EBS 〈명의〉 영상 링크 */
+export interface MediMapLinks {
   googleImages: string;
   googleImagesQuery: string;
+  /**
+   * 실제 EBS 〈명의〉 공식 유튜브 영상이 확인된 경우에만 채워지는 직접 영상 링크.
+   * 확인되지 않으면 null 이며, 화면에 유튜브 버튼을 표시하지 않는다.
+   */
+  ebsYoutubeUrl?: string | null;
+  /** 위 영상의 제목 (확인되지 않으면 null) */
+  ebsYoutubeTitle?: string | null;
 }
 
 /** 최종 결과 (클라이언트가 렌더링하는 완성 데이터) */
@@ -144,7 +151,7 @@ export interface MediMapResult {
   wordBreakdown: WordPart[];
   checklist: string[];
   questions: string[];
-  links: SearchLinks;
+  links: MediMapLinks;
   sources: SourceCard[];
   /** 추천 진료과 (예: 이비인후과) */
   recommendedDepartment: string;

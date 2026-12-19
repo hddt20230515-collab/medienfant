@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { buildResult } from "@/lib/build-result";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { GeminiError, callGeminiForDisease } from "@/lib/gemini";
-import { fetchKakaoWebSnippets } from "@/lib/kakao-web";
+import { fetchKakaoWebSnippets, fetchVerifiedEbsMyeongUiVideo } from "@/lib/kakao-web";
 import { validateQuery } from "@/lib/validate";
 import type { ApiError, SearchApiResponse } from "@/lib/types";
 
@@ -65,8 +65,12 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
     return jsonResponse({ ok: true, result: cached }, 200, { "X-Cache": "HIT" });
   }
 
-  // 2) 카카오 웹 검색으로 실제 의료진 성함 근거를 짧게 보강 (키 미설정·실패·타임아웃 시 빈 문자열)
-  const webSnippets = await fetchKakaoWebSnippets(query);
+  // 2) 카카오 웹 검색(의료진 성함 근거 보강)과 동영상 검색(실제 EBS 〈명의〉 공식 영상 확인)을 병렬로 조회
+  //    (키 미설정·실패·타임아웃 시 각각 빈 문자열 / null 로 조용히 폴백)
+  const [webSnippets, ebsVideo] = await Promise.all([
+    fetchKakaoWebSnippets(query),
+    fetchVerifiedEbsMyeongUiVideo(query),
+  ]);
 
   // 3) Gemini 호출
   try {
@@ -86,11 +90,19 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       );
     }
 
-    const result = buildResult(query, output, {
+    const built = buildResult(query, output, {
       origin: "gemini",
       cached: false,
       model,
     });
+    const result = {
+      ...built,
+      links: {
+        ...built.links,
+        ebsYoutubeUrl: ebsVideo?.url ?? null,
+        ebsYoutubeTitle: ebsVideo?.title ?? null,
+      },
+    };
 
     cacheSet(query, result);
 

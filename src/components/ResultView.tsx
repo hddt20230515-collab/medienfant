@@ -1,10 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  buildEbsMyeongUiDoctorUrl,
-  buildEbsMyeongUiUrl,
-  buildGoogleSearchUrl,
-  buildNaverSearchUrl,
-} from "@/lib/links";
+import { buildGoogleSearchUrl, buildNaverSearchUrl } from "@/lib/links";
 import {
   TOP_DOCTORS_DISCLAIMER,
   type MediMapResult,
@@ -41,10 +36,6 @@ const PRIMARY_LINK =
 
 const SMALL_LINK =
   "inline-flex items-center gap-1 rounded-xl border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 hover:text-ink-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
-
-/** 유튜브 검색용 작은 버튼 — 민트 테두리는 유지하고 유튜브 색을 은은하게 입힌다 */
-const YOUTUBE_SMALL_LINK =
-  "inline-flex items-center gap-1 rounded-xl border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-red-300 hover:bg-red-50 hover:text-ink-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2";
 
 function SectionHeading({
   icon,
@@ -110,6 +101,10 @@ export default function ResultView({ result }: { result: MediMapResult }) {
     diet.mealTips.length > 0 ||
     diet.avoidFoods.length > 0 ||
     diet.lifestyleTips.length > 0;
+  // 실제 EBS 〈명의〉 공식 유튜브 영상이 확인된 경우에만 직접 링크를 보여 준다.
+  // 확인되지 않으면 유튜브 버튼 자체를 렌더링하지 않는다.
+  const ebsYoutubeUrl = result.links.ebsYoutubeUrl || null;
+  const ebsYoutubeTitle = result.links.ebsYoutubeTitle || null;
 
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
@@ -279,31 +274,38 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
         />
 
-        {/* EBS 〈명의〉 유튜브 영상 바로가기 (섹션 상단 강조 버튼) */}
-        <a
-          href={buildEbsMyeongUiUrl(result.koreanName)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`EBS 명의 ${result.koreanName} 유튜브 영상 보기`}
-          className="group mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-red-200">
-            <YouTubeIcon className="h-7 w-7 text-red-600" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-base font-extrabold text-ink-900 group-hover:text-ink-700 sm:text-lg">
-              EBS 〈명의〉 &lsquo;{result.koreanName}&rsquo; 유튜브 영상 보기
-              <ExternalIcon className="h-4 w-4 text-ink-700/70" />
+        {/* EBS 〈명의〉 영상 바로 보기 — 실제 공식 영상이 확인된 경우에만 렌더링 */}
+        {ebsYoutubeUrl ? (
+          <a
+            href={ebsYoutubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`EBS 명의 영상 바로 보기: ${ebsYoutubeTitle ?? result.koreanName}`}
+            className="group mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-red-200">
+              <YouTubeIcon className="h-7 w-7 text-red-600" />
             </span>
-            <span className="mt-1 block text-sm leading-relaxed text-slate-700">
-              EBS 〈명의〉가 이 병명을 다룬 방송 영상을 유튜브에서 찾아볼 수 있어요.
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-base font-extrabold text-ink-900 group-hover:text-ink-700 sm:text-lg">
+                EBS 〈명의〉 영상 바로 보기
+                <ExternalIcon className="h-4 w-4 text-ink-700/70" />
+              </span>
+              {ebsYoutubeTitle ? (
+                <span className="mt-1 block break-words text-sm font-semibold leading-relaxed text-ink-800">
+                  {ebsYoutubeTitle}
+                </span>
+              ) : null}
+              <span className="mt-0.5 block text-sm leading-relaxed text-slate-700">
+                EBS 공식 유튜브 영상으로 확인된 〈명의〉 방송 영상으로 바로 이동해요.
+              </span>
             </span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-600/25 transition group-hover:bg-red-700">
-            <YouTubeIcon className="h-4 w-4" />
-            유튜브에서 보기
-          </span>
-        </a>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-600/25 transition group-hover:bg-red-700">
+              <YouTubeIcon className="h-4 w-4" />
+              유튜브에서 보기
+            </span>
+          </a>
+        ) : null}
 
         {result.topDoctors.length > 0 ? (
           <ol className="mt-4 space-y-3">
@@ -359,16 +361,6 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                         >
                           <ExternalIcon className="h-3.5 w-3.5 text-ink-500" />
                           구글에서 검색
-                        </a>
-                        <a
-                          href={buildEbsMyeongUiDoctorUrl(doctor.hospital, doctor.name)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} EBS 명의 유튜브 검색`}
-                          className={YOUTUBE_SMALL_LINK}
-                        >
-                          <YouTubeIcon className="h-3.5 w-3.5 text-red-600" />
-                          유튜브
                         </a>
                       </div>
                     </div>

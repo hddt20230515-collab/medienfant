@@ -1,4 +1,4 @@
-import type { DepartmentLinks, SearchLinks } from "./types";
+import type { DepartmentLinks, MediMapLinks } from "./types";
 
 /** 구글 이미지 검색용 쿼리 */
 export function buildGoogleImagesQuery(englishTerm: string, abbreviation: string): string {
@@ -10,12 +10,15 @@ export function buildGoogleImagesQuery(englishTerm: string, abbreviation: string
  * 외부 이미지/다이어그램 '검색' 링크만 만든다.
  * 저작권·핫링크 문제를 피하기 위해 이미지를 직접 퍼오지 않고 검색 결과로 보낸다.
  */
-export function buildSearchLinks(englishTerm: string, abbreviation: string): SearchLinks {
+export function buildSearchLinks(englishTerm: string, abbreviation: string): MediMapLinks {
   const googleImagesQuery = buildGoogleImagesQuery(englishTerm, abbreviation);
 
   return {
     googleImages: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(googleImagesQuery)}`,
     googleImagesQuery,
+    // EBS 〈명의〉 영상 링크는 카카오 동영상 검색으로 실제 공식 영상이 확인될 때만 /api/search 에서 채운다.
+    ebsYoutubeUrl: null,
+    ebsYoutubeTitle: null,
   };
 }
 
@@ -35,19 +38,4 @@ export function buildNaverSearchUrl(query: string): string {
 /** 구글 검색 링크 */
 export function buildGoogleSearchUrl(query: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
-}
-
-/** 유튜브 검색 결과 링크 */
-export function buildYouTubeSearchUrl(query: string): string {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`;
-}
-
-/** 병명으로 EBS 〈명의〉 방송 영상을 찾는 유튜브 검색 링크 */
-export function buildEbsMyeongUiUrl(koreanName: string): string {
-  return buildYouTubeSearchUrl(`EBS 명의 ${koreanName}`);
-}
-
-/** 의료진(병원+이름)으로 EBS 〈명의〉 방송 영상을 찾는 유튜브 검색 링크 */
-export function buildEbsMyeongUiDoctorUrl(hospital: string, name: string): string {
-  return buildYouTubeSearchUrl(`EBS 명의 ${hospital} ${name}`);
 }

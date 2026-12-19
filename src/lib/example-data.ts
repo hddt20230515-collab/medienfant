@@ -186,6 +186,10 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
   },
 };
 
+/**
+ * 예시 결과에는 검증된 EBS 〈명의〉 유튜브 영상 링크를 넣지 않는다(ebsYoutubeUrl/ebsYoutubeTitle = null).
+ * 실제 검색(/api/search)에서만 카카오 동영상 검색으로 확인된 공식 영상이 있을 때 채워진다.
+ */
 export const EXAMPLE_RESULT: MediMapResult = buildResult(
   EXAMPLE_QUERY,
   EXAMPLE_MODEL_OUTPUT,

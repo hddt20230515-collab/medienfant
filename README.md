@@ -30,6 +30,7 @@
    - Gemini 응답 스키마에 `topDoctors`(최대 5명: `name`, `hospital`, `department`, `specialty`, `reason`)를 추가해 '참고용 국내 주요 의료진 Top 5' 카드로 표시합니다.
    - `name` 에는 클리닉 이름이 아니라 실제 의사 성함(교수/전문의)을 적도록 프롬프트에서 지시하며, EBS 〈명의〉 출연진 → 국내 상급종합병원 대표 교수진 순으로 채웁니다.
    - `KAKAO_REST_API_KEY` 가 있으면 `/api/search` 가 Gemini 호출 전에 카카오 웹 검색 API(`https://dapi.kakao.com/v2/search/web`, `{병명} EBS 명의 교수`, 2초 타임아웃·최대 6건)로 제목·요약 스니펫을 가져와 `[참고 웹 검색 결과]`로 프롬프트에 함께 전달합니다. 키가 없거나 실패·타임아웃이면 조용히 건너뛰고 검색은 그대로 진행됩니다.
+   - **EBS 〈명의〉 영상 바로 보기**: 같은 시점에 카카오 동영상 검색 API(`https://dapi.kakao.com/v2/search/vclip`, `EBS 명의 {병명}`, 2초 타임아웃·최대 10건)로 **실제 EBS 공식 유튜브 영상이 확인될 때만** 그 직접 링크(`links.ebsYoutubeUrl`)와 제목(`links.ebsYoutubeTitle`)을 채워 섹션 상단에 버튼을 표시합니다. 유튜브 링크는 `https://www.youtube.com/watch?v=...` 또는 `https://youtu.be/...` 형태여야 하고, 작성자에 `EBS`가 있거나 제목에 `EBS`·`명의`가 모두 있으며, 제목에 질환명 핵심 단어가 포함된 영상만 채택합니다. 확인되지 않으면 유튜브 버튼을 표시하지 않으며, 의료진 카드의 유튜브 검색 버튼은 두지 않습니다.
    - "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요" 면책 안내와 병원명+의료진 네이버/구글 검색 바로가기 버튼을 제공합니다.
 5. **🥗 음식 · 과일 · 식단 & 생활 관리 가이드**
    - Gemini 응답 스키마에 `dietGuide`(`helpfulFoods`, `helpfulFruits`, `mealTips`, `avoidFoods`, `lifestyleTips`)를 추가해 '쉬운 한국어 해설' 바로 다음 섹션에 표시합니다.
@@ -78,8 +79,9 @@ npm run dev
 | `GEMINI_API_KEY` | ✅ | – | Google AI Studio에서 발급한 Gemini API 키. 없으면 `/api/search`·`/api/analyze-image` 가 `MISSING_API_KEY` 오류(HTTP 503)와 함께 안내 메시지를 반환하고, 화면에는 설정 방법 카드가 표시됩니다. |
 | `GEMINI_MODEL` | – | `gemini-3.5-flash-lite` | 사용할 Gemini 모델 이름(병명 검색·사진 분석 공용). |
 | `GEMINI_API_BASE_URL` | – | `https://generativelanguage.googleapis.com/v1beta/models` | (고급) 사내 프록시 등 다른 Gemini REST 주소를 쓸 때만 지정합니다. |
-| `KAKAO_REST_API_KEY` | – | – | (선택) 카카오 REST API 키. 내 주변 병원 검색(`GET /api/hospitals`, 없으면 `MISSING_KAKAO_KEY`·HTTP 503)과 의료진 Top 5 웹 근거 보강(`/api/search`, 없으면 조용히 건너뜀)에 사용합니다. |
+| `KAKAO_REST_API_KEY` | – | – | (선택) 카카오 REST API 키. 내 주변 병원 검색(`GET /api/hospitals`, 없으면 `MISSING_KAKAO_KEY`·HTTP 503), 의료진 Top 5 웹 근거 보강, 그리고 실제 EBS 〈명의〉 공식 유튜브 영상 확인(`/v2/search/vclip`, 확인된 영상이 있을 때만 버튼 표시)에 사용합니다. |
 | `KAKAO_WEB_API_BASE_URL` | – | `https://dapi.kakao.com` | (고급) 카카오 웹 검색 API 기본 주소. 보통은 비워 두세요. |
+| `KAKAO_VCLIP_API_BASE_URL` | – | `https://dapi.kakao.com` | (고급) 카카오 동영상 검색(vclip) API 기본 주소. 보통은 비워 두세요. |
 
 ---
 
