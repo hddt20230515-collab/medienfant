@@ -223,6 +223,85 @@ function normalizeForMatch(text: string): string {
   return text.toLowerCase().replace(/[\s\-_,./·ㆍ'"“”‘’()[\]{}:;!?~]+/g, "");
 }
 
+/**
+ * 질환명 앞에 흔히 붙는 수식어(접두사).
+ * 예) 소아중이염 → 소아 제거 → 중이염, 급성위염 → 급성 제거 → 위염,
+ *     퇴행성관절염 → 퇴행성 제거 → 관절염, 아토피피부염 → 아토피 제거 → 피부염,
+ *     재발성 알레르기성 비염 → 비염
+ * `영유아`가 `유아`보다 먼저, `알레르기성`이 `알레르기`보다 먼저 떼어지도록
+ * 긴 수식어부터 확인하도록 정렬해 둔다.
+ */
+const DISEASE_PREFIX_MODIFIERS: readonly string[] = [
+  "알레르기성",
+  "바이러스성",
+  "신생아",
+  "영유아",
+  "어린이",
+  "재발성",
+  "퇴행성",
+  "기능성",
+  "신경성",
+  "세균성",
+  "알레르기",
+  "아토피",
+  "소아",
+  "유아",
+  "아기",
+  "성인",
+  "노인성",
+  "노인",
+  "급성",
+  "만성",
+  "초기",
+].sort((a, b) => b.length - a.length);
+
+/** 질환명 뒤에 흔히 붙는 수식어(접미사). 예) 중이염 증상 → 중이염, 관절염 질환 → 관절염 */
+const DISEASE_SUFFIX_MODIFIERS: readonly string[] = ["증후군", "질환", "증상"].sort(
+  (a, b) => b.length - a.length,
+);
+
+/**
+ * 질환명에서 흔한 수식어·접두사·접미사를 떼어 낸 **핵심 질환명(coreQuery)**을 돌려준다.
+ * 예) 소아중이염 → 중이염, 급성위염 → 위염, 퇴행성관절염 → 관절염, 아토피피부염 → 피부염
+ * 앞에 붙은 수식어(접두사)와 뒤에 붙은 수식어(접미사)를 반복해서 떼어 내며,
+ * 남는 이름이 2글자 미만이 되거나 수식어 하나만 남으면 원래 검색어를 그대로 돌려준다.
+ */
+export function extractCoreQuery(query: string): string {
+  const original = query.replace(/\s+/g, " ").trim();
+  if (!original) return "";
+
+  let core = original;
+  let stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (const modifier of DISEASE_PREFIX_MODIFIERS) {
+      if (core.length > modifier.length && core.startsWith(modifier)) {
+        const rest = core.slice(modifier.length).trim();
+        if (rest.length >= 2) {
+          core = rest;
+          stripped = true;
+          break;
+        }
+      }
+    }
+    if (stripped) continue;
+    for (const modifier of DISEASE_SUFFIX_MODIFIERS) {
+      if (core.length > modifier.length && core.endsWith(modifier)) {
+        const rest = core.slice(0, core.length - modifier.length).trim();
+        if (rest.length >= 2) {
+          core = rest;
+          stripped = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // 뗄 것이 없거나, 수식어만 남았으면 원래 검색어를 그대로 쓴다.
+  if (core.length < 2 || DISEASE_SUFFIX_MODIFIERS.includes(core)) return original;
+  return core;
+}
+
 /** 질환명에서 관련성 판단에 쓸 핵심 단어를 뽑는다. (2글자 이상 토큰 우선) */
 function extractCoreKeywords(query: string): string[] {
   const tokens = query
@@ -248,20 +327,18 @@ function splitCompoundToken(token: string): [string, string][] {
   return splits;
 }
 
-/** 영상 제목에 질환명(또는 그 핵심 단어)이 포함되어 관련성이 확인되는지 본다. */
-function isRelevantVideoTitle(title: string, query: string): boolean {
-  const normalizedTitle = normalizeForMatch(title);
-  if (!normalizedTitle) return false;
-  const normalizedQuery = normalizeForMatch(query);
-  if (normalizedQuery && normalizedTitle.includes(normalizedQuery)) return true;
+/** 질환명의 핵심 키워드(2글자 이상) 중 하나라도 제목에 들어 있으면 관련성이 있다고 본다. */
+function titleIncludesAnyKeyword(normalizedTitle: string, query: string): boolean {
+  return extractCoreKeywords(query).some(
+    (keyword) => keyword.length >= 2 && normalizedTitle.includes(keyword),
+  );
+}
 
-  const keywords = extractCoreKeywords(query);
-  if (keywords.some((keyword) => keyword.length >= 2 && normalizedTitle.includes(keyword))) {
-    return true;
-  }
-
-  // 제목에서 '허리'와 '디스크'처럼 나뉘어 쓰인 경우까지 잡되, 두 조각이 모두 제목에
-  // 있을 때만 관련 있는 것으로 본다. (무관한 영상·없는 질환명 차단 유지)
+/**
+ * '허리디스크'처럼 붙여 쓴 복합어가 '허리'와 '디스크'처럼 나뉘어 쓰인 제목까지 잡되,
+ * 두 조각이 모두 제목에 있을 때만 관련 있는 것으로 본다. (무관한 영상·없는 질환명 차단 유지)
+ */
+function titleMatchesCompoundSplit(normalizedTitle: string, query: string): boolean {
   const compoundTokens = query
     .replace(/[^\p{L}\p{N}\s]+/gu, " ")
     .split(/\s+/)
@@ -272,6 +349,29 @@ function isRelevantVideoTitle(title: string, query: string): boolean {
       ([first, second]) => normalizedTitle.includes(first) && normalizedTitle.includes(second),
     ),
   );
+}
+
+/**
+ * 영상 제목에 질환명(또는 그 핵심 단어, 수식어를 뺀 핵심 질환명 coreQuery 의 핵심 단어)이
+ * 포함되어 관련성이 확인되는지 본다.
+ * 예) 소아중이염 → coreQuery 중이염 이 제목에 있으면 관련, 퇴행성관절염 → 관절염,
+ *     아토피피부염 → 피부염
+ */
+export function isRelevantVideoTitle(title: string, query: string): boolean {
+  const normalizedTitle = normalizeForMatch(title);
+  if (!normalizedTitle) return false;
+  const normalizedQuery = normalizeForMatch(query);
+  if (normalizedQuery && normalizedTitle.includes(normalizedQuery)) return true;
+
+  if (titleIncludesAnyKeyword(normalizedTitle, query)) return true;
+
+  const coreQuery = extractCoreQuery(query);
+  if (coreQuery && normalizeForMatch(coreQuery) !== normalizedQuery) {
+    if (titleIncludesAnyKeyword(normalizedTitle, coreQuery)) return true;
+    if (titleMatchesCompoundSplit(normalizedTitle, coreQuery)) return true;
+  }
+
+  return titleMatchesCompoundSplit(normalizedTitle, query);
 }
 
 interface YouTubeSearchCandidate {
@@ -599,6 +699,14 @@ export async function fetchVerifiedEbsMyeongUiVideo(
 
   const fromYouTube = await fetchVerifiedEbsVideoFromYouTubeSearch(cleanedQuery);
   if (fromYouTube) return fromYouTube;
+
+  // 수식어가 붙은 질환명(예: 소아중이염·급성위염·퇴행성관절염)은 수식어를 뺀
+  // 핵심 질환명(coreQuery)으로 한 번 더 YouTube 검색을 시도한다.
+  const coreQuery = extractCoreQuery(cleanedQuery);
+  if (coreQuery !== cleanedQuery && coreQuery.length >= 2) {
+    const fromCoreYouTube = await fetchVerifiedEbsVideoFromYouTubeSearch(coreQuery);
+    if (fromCoreYouTube) return fromCoreYouTube;
+  }
 
   const fromWebFallback = await fetchVerifiedEbsVideoFromWebFallback(cleanedQuery);
   if (fromWebFallback) return fromWebFallback;

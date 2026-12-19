@@ -95,12 +95,24 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       cached: false,
       model,
     });
+
+    // 4) 원래 검색어로는 EBS 〈명의〉 공식 영상을 못 찾았고, Gemini가 돌려준
+    //    표준 병명(result.koreanName)이 검색어와 다르면(일상어·오타·구체 증상 검색 등)
+    //    그 표준 병명으로 한 번 더 확인해 링크를 채운다.
+    let verifiedEbsVideo = ebsVideo;
+    if (!verifiedEbsVideo) {
+      const standardName = built.koreanName.replace(/\s+/g, " ").trim();
+      if (standardName && standardName !== query) {
+        verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
+      }
+    }
+
     const result = {
       ...built,
       links: {
         ...built.links,
-        ebsYoutubeUrl: ebsVideo?.url ?? null,
-        ebsYoutubeTitle: ebsVideo?.title ?? null,
+        ebsYoutubeUrl: verifiedEbsVideo?.url ?? null,
+        ebsYoutubeTitle: verifiedEbsVideo?.title ?? null,
       },
     };
 
