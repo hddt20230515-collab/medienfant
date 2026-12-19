@@ -9,6 +9,7 @@ import {
 import {
   DISCLAIMER_TEXT,
   type DietGuide,
+  type DiseaseSummary,
   type MediMapResult,
   type ModelOutput,
   type ModelSourceTip,
@@ -188,6 +189,32 @@ export function buildSourceCards(
   return cards.slice(0, 5);
 }
 
+/**
+ * 모델·예시 데이터의 질환 설명 summary 를 방어적으로 정리한다.
+ * 구조화 필드(emergencyWarning·causes·symptoms·treatments·prevention)는
+ * 비어 있으면 키를 생략해 기존 캐시·응답과 같은 모양을 유지한다.
+ */
+export function buildDiseaseSummary(value: unknown): DiseaseSummary {
+  const rec =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  const emergencyWarning = clampText(rec.emergencyWarning, 400);
+  const causes = clampList(rec.causes, 4, 300);
+  const symptoms = clampList(rec.symptoms, 5, 300);
+  const treatments = clampList(rec.treatments, 4, 300);
+  const prevention = clampList(rec.prevention, 4, 300);
+  return {
+    body: clampText(rec.body, 1500),
+    points: clampList(rec.points, 6, 300),
+    ...(emergencyWarning ? { emergencyWarning } : {}),
+    ...(causes.length > 0 ? { causes } : {}),
+    ...(symptoms.length > 0 ? { symptoms } : {}),
+    ...(treatments.length > 0 ? { treatments } : {}),
+    ...(prevention.length > 0 ? { prevention } : {}),
+  };
+}
+
 export interface BuildResultMeta {
   origin: "example" | "gemini";
   cached: boolean;
@@ -225,6 +252,7 @@ export function buildResult(
     modelTopDoctors.length > 0
       ? modelTopDoctors
       : buildFallbackTopDoctors(recommendedDepartment, koreanName);
+  const summary = buildDiseaseSummary(model.summary);
 
   return {
     query: clampText(query, 80),
@@ -235,10 +263,7 @@ export function buildResult(
     abbreviationPronunciation: clampText(model.abbreviationPronunciation, 80),
     ipa: clampText(model.ipa, 160),
     oneLiner: clampText(model.oneLiner, 300),
-    summary: {
-      body: clampText(model.summary?.body, 1500),
-      points: clampList(model.summary?.points, 6, 300),
-    },
+    summary,
     wordBreakdown,
     checklist: clampList(model.checklist, 8, 300),
     questions: clampList(model.questions, 8, 300),

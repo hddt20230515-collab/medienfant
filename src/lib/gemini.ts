@@ -82,6 +82,11 @@ const SYSTEM_PROMPT = `당신은 한국어 사용자가 입력한 병명을 표�
 8. oneLiner: 50자 내외의 한 줄 정의. 핵심 증상 특징과 가장 중요한 주의사항이 드러나게 씁니다.
 9. summary.body: 환자·보호자가 바로 이해할 수 있는 말로 3~5문장(400자 내외). 어려운 용어는 풀어 쓰고, 응급 신호가 있으면 반드시 포함합니다.
 10. summary.points: 핵심 포인트 3~5개. 각각 짧은 1문장.
+10-1. summary.emergencyWarning: 지금 바로 병원·응급실을 찾아야 하는 응급 신호가 있으면 1~2문장으로 적습니다(예: "72시간 이내 초기 평가가 중요하며, 어지럼증·마비·갑작스러운 청력 저하가 동반되면 오늘 바로 이비인후과를 찾으세요."). 응급 신호가 뚜렷하지 않은 질환이면 빈 문자열 ""로 둡니다.
+10-2. summary.causes: 주요 원인 2~4개. 각 항목은 "원인명 — 한 줄 설명" 형식의 짧고 명확한 한국어 1문장으로 적습니다(예: "바이러스 감염 — 내이 또는 청신경에 바이러스 염증이 생긴 경우예요.").
+10-3. summary.symptoms: 대표 증상 3~5개. 짧은 체크 항목 형태의 한국어 1문장으로 적습니다.
+10-4. summary.treatments: 병원 검사 및 치료법 2~4개. 각 항목은 "치료/검사명 — 한 줄 설명" 형식의 한국어 1문장으로 적습니다(예: "순음청력검사 — 어느 주파수에서 청력이 얼마나 떨어졌는지 확인해요.").
+10-5. summary.prevention: 예방법 2~4개. 짧은 항목 형태의 한국어 1문장으로 적습니다. 확실한 예방법이 없는 질환이면 생활 습관 차원의 실천 가능한 내용을 적습니다.
 11. wordBreakdown: englishTerm을 단어·어근·접두사·약어 단위로 쪼갠 항목 3~6개. 각 항목은 term(영문 조각), meaning(한국어 뜻), note(어원이나 쉬운 설명 1문장). abbreviation이 있으면 마지막 항목으로 약어가 어떤 단어들의 조합인지 설명합니다.
 12. checklist: 병원 진료 전에 환자가 확인하거나 준비할 것 4~6개. 한국어 1문장씩, 바로 실천할 수 있는 내용으로.
 13. questions: 의사에게 물어볼 질문 4~6개. 한국어 1문장씩.
@@ -131,6 +136,12 @@ const RESPONSE_SCHEMA: Record<string, unknown> = {
       properties: {
         body: { type: "STRING" },
         points: { type: "ARRAY", items: { type: "STRING" } },
+        // 아래 5개는 선택(optional) 필드 — 기존 캐시·응답과의 호환을 위해 required에 넣지 않는다.
+        emergencyWarning: { type: "STRING" },
+        causes: { type: "ARRAY", items: { type: "STRING" } },
+        symptoms: { type: "ARRAY", items: { type: "STRING" } },
+        treatments: { type: "ARRAY", items: { type: "STRING" } },
+        prevention: { type: "ARRAY", items: { type: "STRING" } },
       },
       required: ["body", "points"],
     },
@@ -727,6 +738,20 @@ export function normalizeModelOutput(raw: unknown): ModelOutput {
     summary: {
       body: asString(summary.body, 2000),
       points: asStringArray(summary.points, 8),
+      ...(() => {
+        const emergencyWarning = asString(summary.emergencyWarning, 400);
+        const causes = asStringArray(summary.causes, 6);
+        const symptoms = asStringArray(summary.symptoms, 8);
+        const treatments = asStringArray(summary.treatments, 6);
+        const prevention = asStringArray(summary.prevention, 6);
+        return {
+          ...(emergencyWarning ? { emergencyWarning } : {}),
+          ...(causes.length > 0 ? { causes } : {}),
+          ...(symptoms.length > 0 ? { symptoms } : {}),
+          ...(treatments.length > 0 ? { treatments } : {}),
+          ...(prevention.length > 0 ? { prevention } : {}),
+        };
+      })(),
     },
     wordBreakdown: asWordParts(rec.wordBreakdown),
     checklist: asStringArray(rec.checklist, 10),

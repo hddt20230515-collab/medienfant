@@ -1,6 +1,9 @@
 /**
- * 카카오 웹 검색 API(다음 검색) 로 EBS 〈명의〉 출연진·대학병원 교수 성함 같은
- * 공개 웹 근거 스니펫을 짧게 가져와 Gemini 프롬프트에 함께 넣는다.
+ * 카카오 웹 검색 API(다음 검색) 로 EBS 〈명의〉 출연진·대학병원 교수 성함과
+ * 정확한 원인·치료 근거 같은 공개 웹 스니펫을 가져와 Gemini 프롬프트에 함께 넣는다.
+ * - 쿼리 2개(`{query} EBS 명의 출연 교수 병원` size=6,
+ *   `{query} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료` size=4)를
+ *   병렬(`Promise.all`)로 조회해 중복을 제거하고 총 3,600자 이내로 합친다.
  *
  * 더불어 **실제 EBS 〈명의〉 공식 유튜브 영상이 확인될 때만** 직접 영상 링크를
  * 돌려준다. 확인되지 않으면 null 이며, 화면에는 유튜브 버튼을 아예 표시하지
@@ -8,13 +11,14 @@
  *
  * 영상 확인 순서:
  * 1) YouTube 검색 결과 페이지(`https://www.youtube.com/results?search_query=EBS 명의 {query}`)
- *    HTML 의 `ytInitialData` 에서 `videoRenderer` 를 읽어, 공식 EBS 채널·〈명의〉
- *    관련 제목·질환명 일치·Shorts 제외 조건을 모두 만족하는 첫 영상을 채택한다.
+ *    HTML 의 `ytInitialData` 에서 `videoRenderer` 를 읽어, **채널명(owner)에 `EBS` 포함 +
+ *    제목에 `명의` 포함** + 질환명 일치 + Shorts 제외 + 키즈·일반 교양 프로그램
+ *    (`[EBS놀이터]`, `[#EBS평생학교]` 등) 제외 조건을 모두 만족하는 첫 영상을 채택한다.
  * 2) 1순위가 막히거나 비어 있으면 카카오 웹 검색(`site:youtube.com/watch EBS 명의 {query}`)
  *    결과의 유튜브 URL 을 YouTube oEmbed(`https://www.youtube.com/oembed`)로 실제
- *    `author_name`·`title` 검증 후 채택한다.
+ *    `author_name`(EBS 포함)·`title`(명의 포함) 검증 후 채택한다.
  *
- * - 카카오 키는 2순위 폴백에서만 필요하다. 1순위 YouTube 검색은 키 없이도 동작한다.
+ * - 카카오 키는 웹 스니펫 보강과 2순위 폴백에서 필요하다. 1순위 YouTube 검색은 키 없이도 동작한다.
  * - 타임아웃·네트워크 오류·비정상 응답은 모두 조용히 폴백/무시한다.
  *   (검색 보강 때문에 `/api/search` 자체가 막히면 안 된다.)
  */
@@ -22,11 +26,13 @@
 const DEFAULT_KAKAO_API_BASE = "https://dapi.kakao.com";
 const KAKAO_WEB_SEARCH_PATH = "/v2/search/web";
 const KAKAO_WEB_TIMEOUT_MS = 2_000;
+// 웹 근거 보강: 쿼리 A(EBS 명의 출연 교수·병원) size=6 + 쿼리 B(대형병원 원인·치료) size=4
 const KAKAO_WEB_SIZE = 6;
+const KAKAO_WEB_SIZE_B = 4;
 const KAKAO_WEB_YOUTUBE_FALLBACK_SIZE = 10;
 const MAX_TITLE_CHARS = 120;
 const MAX_SNIPPET_CHARS = 300;
-const MAX_TOTAL_CHARS = 2_400;
+const MAX_TOTAL_CHARS = 3_600;
 const MAX_VIDEO_TITLE_CHARS = 140;
 const MAX_VIDEO_AUTHOR_CHARS = 80;
 
@@ -112,21 +118,19 @@ export function cleanSnippetText(value: unknown, maxChars: number): string {
 }
 
 /**
- * `{query} EBS 명의 교수` 로 카카오 웹 검색을 조회해
- * 제목 + 요약 스니펫을 프롬프트용 텍스트로 정리해 돌려준다.
- * 키 미설정·실패·타임아웃이면 빈 문자열.
+ * 카카오 웹 검색 문서 목록을 한 번 조회한다.
+ * 키 미설정·실패·타임아웃이면 빈 배열로 조용히 폴백한다.
  */
-export async function fetchKakaoWebSnippets(query: string): Promise<string> {
+async function fetchKakaoWebDocuments(
+  searchQuery: string,
+  size: number,
+): Promise<KakaoWebDocument[]> {
   const apiKey = process.env.KAKAO_REST_API_KEY?.trim();
-  if (!apiKey) return "";
+  if (!apiKey) return [];
 
-  const cleanedQuery = query.replace(/\s+/g, " ").trim();
-  if (!cleanedQuery) return "";
-
-  const searchQuery = `${cleanedQuery} EBS 명의 교수`;
   const endpoint = `${getKakaoWebApiBase()}${KAKAO_WEB_SEARCH_PATH}?query=${encodeURIComponent(
     searchQuery,
-  )}&size=${KAKAO_WEB_SIZE}`;
+  )}&size=${size}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), KAKAO_WEB_TIMEOUT_MS);
@@ -144,35 +148,73 @@ export async function fetchKakaoWebSnippets(query: string): Promise<string> {
 
     if (!response.ok) {
       console.warn(`[medienfant] Kakao web search skipped: HTTP ${response.status}`);
-      return "";
+      return [];
     }
 
     const payload = (await response.json()) as KakaoWebResponse | null;
-    const documents = Array.isArray(payload?.documents) ? payload.documents : [];
-
-    const lines: string[] = [];
-    let total = 0;
-    for (const doc of documents) {
-      const title = cleanSnippetText(doc?.title, MAX_TITLE_CHARS);
-      const contents = cleanSnippetText(doc?.contents, MAX_SNIPPET_CHARS);
-      if (!title && !contents) continue;
-      const line =
-        title && contents ? `- ${title} — ${contents}` : `- ${title || contents}`;
-      if (total + line.length > MAX_TOTAL_CHARS) break;
-      lines.push(line);
-      total += line.length + 1;
-      if (lines.length >= KAKAO_WEB_SIZE) break;
-    }
-
-    return lines.join("\n");
+    return Array.isArray(payload?.documents) ? payload.documents : [];
   } catch (error) {
     // 타임아웃·네트워크 오류·JSON 파싱 실패는 조용히 무시하고 웹 검색 없이 계속 진행한다.
     const reason = error instanceof Error ? error.name : "unknown";
     console.warn(`[medienfant] Kakao web search skipped: ${reason}`);
-    return "";
+    return [];
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * 두 개의 카카오 웹 검색 쿼리를 병렬로 조회해 제목 + 요약 스니펫을 프롬프트용 텍스트로 정리한다.
+ * - 쿼리 A: `{query} EBS 명의 출연 교수 병원` (size=6)
+ * - 쿼리 B: `{query} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료` (size=4)
+ * 두 결과는 URL·제목 기준으로 중복을 제거하고 총 3,600자 이내로 합친다.
+ * 키 미설정·실패·타임아웃이면 빈 문자열.
+ */
+export async function fetchKakaoWebSnippets(query: string): Promise<string> {
+  const apiKey = process.env.KAKAO_REST_API_KEY?.trim();
+  if (!apiKey) return "";
+
+  const cleanedQuery = query.replace(/\s+/g, " ").trim();
+  if (!cleanedQuery) return "";
+
+  const searches: Array<{ searchQuery: string; size: number }> = [
+    { searchQuery: `${cleanedQuery} EBS 명의 출연 교수 병원`, size: KAKAO_WEB_SIZE },
+    {
+      searchQuery: `${cleanedQuery} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료`,
+      size: KAKAO_WEB_SIZE_B,
+    },
+  ];
+
+  const documentGroups = await Promise.all(
+    searches.map(({ searchQuery, size }) => fetchKakaoWebDocuments(searchQuery, size)),
+  );
+
+  const lines: string[] = [];
+  const seenUrls = new Set<string>();
+  const seenTitles = new Set<string>();
+  let total = 0;
+  for (const documents of documentGroups) {
+    for (const doc of documents) {
+      const title = cleanSnippetText(doc?.title, MAX_TITLE_CHARS);
+      const contents = cleanSnippetText(doc?.contents, MAX_SNIPPET_CHARS);
+      if (!title && !contents) continue;
+
+      const url = typeof doc?.url === "string" ? doc.url.trim() : "";
+      if (url && seenUrls.has(url)) continue;
+      if (title && seenTitles.has(title)) continue;
+
+      const line =
+        title && contents ? `- ${title} — ${contents}` : `- ${title || contents}`;
+      if (total + line.length > MAX_TOTAL_CHARS) continue;
+
+      if (url) seenUrls.add(url);
+      if (title) seenTitles.add(title);
+      lines.push(line);
+      total += line.length + 1;
+    }
+  }
+
+  return lines.join("\n");
 }
 
 /** 유튜브 영상 ID만 뽑는다. https 시청 링크(watch?v=..., youtu.be/...)가 아니면 null */
@@ -213,9 +255,33 @@ function isOfficialEbsChannelName(name: string): boolean {
   return name.toUpperCase().includes("EBS");
 }
 
-/** 〈명의〉 영상 제목 조건: `명의` 또는 `EBS` 가 제목에 포함되어야 한다. */
+/**
+ * 〈명의〉가 아닌 키즈·일반 교양 프로그램 표식.
+ * 채널 이름에 EBS가 들어가고 제목에 '명의'가 있어도 [EBS놀이터], [#EBS평생학교] 같은
+ * 영상은 〈명의〉 영상으로 채택하지 않는다.
+ */
+const NON_MYEONGUI_PROGRAM_PATTERNS: readonly RegExp[] = [
+  /EBS\s*놀이터/i,
+  /EBS\s*평생\s*학교/i,
+  /EBS\s*키즈/i,
+  /EBS\s*Kids/i,
+  /EBS\s*유아/i,
+  /EBS\s*어린이/i,
+];
+
+/** 제목·채널명에 키즈·일반 교양 프로그램 표식이 있는지 본다. */
+function isNonMyeongUiProgram(text: string): boolean {
+  const normalized = text.replace(/\s+/g, " ");
+  return NON_MYEONGUI_PROGRAM_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+/**
+ * 〈명의〉 영상 제목 조건: 제목에 반드시 `명의` 가 포함되어야 하고,
+ * [EBS놀이터]·[#EBS평생학교] 같은 키즈·일반 교양 프로그램 영상은 제외한다.
+ */
 function isEbsOrMyeongUiTitle(title: string): boolean {
-  return title.includes("명의") || title.toUpperCase().includes("EBS");
+  if (!title.includes("명의")) return false;
+  return !isNonMyeongUiProgram(title);
 }
 
 /** 비교용으로 공백·문장부호를 제거하고 소문자로 만든다. */
@@ -607,6 +673,7 @@ async function fetchVerifiedEbsVideoFromYouTubeSearch(
     for (const candidate of parseYouTubeSearchVideos(html)) {
       if (candidate.isShorts) continue;
       if (!isOfficialEbsChannelName(candidate.owner)) continue;
+      if (isNonMyeongUiProgram(candidate.owner)) continue;
       if (!isEbsOrMyeongUiTitle(candidate.title)) continue;
       if (!isRelevantVideoTitle(candidate.title, query)) continue;
       return {
@@ -719,7 +786,8 @@ async function verifyEbsVideoViaOEmbed(
     const author = cleanSnippetText(payload?.author_name, MAX_VIDEO_AUTHOR_CHARS);
     if (!title || !author) return null;
     if (!isOfficialEbsChannelName(author)) return null;
-    if (!title.includes("명의")) return null;
+    if (isNonMyeongUiProgram(author)) return null;
+    if (!isEbsOrMyeongUiTitle(title)) return null;
     if (!isRelevantVideoTitle(title, query)) return null;
 
     return { url, title };

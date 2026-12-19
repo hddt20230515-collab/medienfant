@@ -66,7 +66,7 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
     return jsonResponse({ ok: true, result: cached }, 200, { "X-Cache": "HIT" });
   }
 
-  // 2) 카카오 웹 검색(의료진 성함 근거 보강)과 동영상 검색(실제 EBS 〈명의〉 공식 영상 확인)을 병렬로 조회
+  // 2) 카카오 웹 검색(2개 쿼리 병렬 · 의료진 성함·원인·치료 근거 보강)과 동영상 검색(실제 EBS 〈명의〉 공식 영상 확인)을 병렬로 조회
   //    (키 미설정·실패·타임아웃 시 각각 빈 문자열 / null 로 조용히 폴백)
   //    단, "아기 열나고 기침" 같은 문장 형태(공백 포함 3어절 이상) 입력은 원문 검색어로
   //    엉뚱한 영상이 매칭될 수 있으므로 Gemini가 보정한 표준 병명(koreanName) 기반 조회를 우선한다.
@@ -108,6 +108,15 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
     //      그 표준 병명으로 한 번 더 확인해 링크를 채운다.
     const standardName = built.koreanName.replace(/\s+/g, " ").trim();
 
+    // EBS 〈명의〉 영상 확장 탐색 순서:
+    //   원문 검색어(문장형은 제외) -> 표준 병명(koreanName) -> coreQuery(내부 처리)
+    //   -> 위 모두 실패하면 Gemini 가 제시한 연관 병명(suggestedQueries) 상위 2개까지 순차 조회.
+    //   연관 병명 조회도 fetchVerifiedEbsMyeongUiVideo 내부에서
+    //   owner에 EBS + title에 명의 + 해당 연관 병명 관련성 + Shorts 제외 조건을 모두 만족해야 채택된다.
+    const ebsExpandStartedAt = Date.now();
+    const EBS_RELATED_QUERY_BUDGET_MS = 10_000;
+    const normalizeQueryKey = (value: string) => value.replace(/\s+/g, " ").trim();
+
     const resolveEbsVideo = async () => {
       let verifiedEbsVideo = rawQueryEbsVideo;
       if (isSentenceQuery) {
@@ -121,6 +130,25 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       } else if (!verifiedEbsVideo && standardName && standardName !== query) {
         verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
       }
+
+      if (!verifiedEbsVideo) {
+        const tried = new Set<string>([query, standardName].map(normalizeQueryKey).filter(Boolean));
+        const relatedQueries: string[] = [];
+        for (const raw of Array.isArray(output.suggestedQueries) ? output.suggestedQueries : []) {
+          const candidate = normalizeQueryKey(String(raw ?? ""));
+          if (!candidate || tried.has(candidate)) continue;
+          tried.add(candidate);
+          relatedQueries.push(candidate);
+          if (relatedQueries.length >= 2) break;
+        }
+
+        for (const relatedQuery of relatedQueries) {
+          if (Date.now() - ebsExpandStartedAt > EBS_RELATED_QUERY_BUDGET_MS) break;
+          verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(relatedQuery);
+          if (verifiedEbsVideo) break;
+        }
+      }
+
       return verifiedEbsVideo;
     };
 

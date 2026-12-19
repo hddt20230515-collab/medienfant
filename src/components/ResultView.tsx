@@ -1,9 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { buildGoogleSearchUrl, buildNaverSearchUrl } from "@/lib/links";
-import {
-  TOP_DOCTORS_DISCLAIMER,
-  type MediMapResult,
-} from "@/lib/types";
+import { TOP_DOCTORS_DISCLAIMER, type MediMapResult } from "@/lib/types";
 import HospitalFinder from "./HospitalFinder";
 import {
   AlertTriangleIcon,
@@ -11,6 +10,7 @@ import {
   BookOpenIcon,
   BowlIcon,
   CheckIcon,
+  ChevronRightIcon,
   ExternalIcon,
   GlobeIcon,
   HomeIcon,
@@ -20,6 +20,7 @@ import {
   ListChecksIcon,
   LocationIcon,
   MessageIcon,
+  ShieldIcon,
   SparklesIcon,
   YouTubeIcon,
 } from "./icons";
@@ -27,14 +28,223 @@ import {
 const STEP_BADGE =
   "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white";
 
-const CARD =
-  "rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5 sm:p-6";
-
 const PRIMARY_LINK =
   "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
 
 const SMALL_LINK =
   "inline-flex items-center gap-1 rounded-xl border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 hover:text-ink-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
+
+/* ------------------------------------------------------------------ */
+/* 챕터(01~05) 테마와 상단 퀵 탭                                          */
+/* ------------------------------------------------------------------ */
+
+interface ChapterTheme {
+  /** 챕터 카드 맨 위 포인트 컬러 바 */
+  bar: string;
+  /** 챕터 헤더 배경(그라데이션 + 아래 테두리) */
+  headerBg: string;
+  /** 굵은 번호 배지 */
+  badge: string;
+  /** CHAPTER 01 같은 작은 라벨 색 */
+  kicker: string;
+  /** 상단 퀵 탭 버튼 */
+  tab: string;
+  /** 상단 퀵 탭의 번호 색 */
+  tabNum: string;
+}
+
+const CHAPTER_THEMES = {
+  1: {
+    bar: "bg-mint-500",
+    headerBg: "border-mint-100 bg-gradient-to-r from-mint-50 via-mint-50/60 to-white",
+    badge: "bg-gradient-to-br from-mint-500 to-ink-700 text-white shadow-mint-500/25",
+    kicker: "text-mint-700",
+    tab: "bg-mint-50 ring-mint-200 hover:bg-mint-100",
+    tabNum: "text-mint-700",
+  },
+  2: {
+    bar: "bg-sky-500",
+    headerBg: "border-sky-100 bg-gradient-to-r from-sky-50 via-sky-50/60 to-white",
+    badge: "bg-gradient-to-br from-sky-500 to-sky-700 text-white shadow-sky-500/25",
+    kicker: "text-sky-700",
+    tab: "bg-sky-50 ring-sky-200 hover:bg-sky-100",
+    tabNum: "text-sky-700",
+  },
+  3: {
+    bar: "bg-violet-500",
+    headerBg: "border-violet-100 bg-gradient-to-r from-violet-50 via-violet-50/60 to-white",
+    badge: "bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-violet-500/25",
+    kicker: "text-violet-700",
+    tab: "bg-violet-50 ring-violet-200 hover:bg-violet-100",
+    tabNum: "text-violet-700",
+  },
+  4: {
+    bar: "bg-emerald-500",
+    headerBg: "border-emerald-100 bg-gradient-to-r from-emerald-50 via-emerald-50/60 to-white",
+    badge: "bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-emerald-500/25",
+    kicker: "text-emerald-700",
+    tab: "bg-emerald-50 ring-emerald-200 hover:bg-emerald-100",
+    tabNum: "text-emerald-700",
+  },
+  5: {
+    bar: "bg-amber-500",
+    headerBg: "border-amber-100 bg-gradient-to-r from-amber-50 via-amber-50/60 to-white",
+    badge: "bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-amber-500/25",
+    kicker: "text-amber-700",
+    tab: "bg-amber-50 ring-amber-200 hover:bg-amber-100",
+    tabNum: "text-amber-700",
+  },
+} as const;
+
+type ChapterNumber = keyof typeof CHAPTER_THEMES;
+
+const CHAPTER_TABS: Array<{
+  id: string;
+  num: string;
+  label: string;
+  chapter: ChapterNumber;
+}> = [
+  { id: "chapter-1", num: "01", label: "질환설명", chapter: 1 },
+  { id: "chapter-2", num: "02", label: "병원찾기", chapter: 2 },
+  { id: "chapter-3", num: "03", label: "명의", chapter: 3 },
+  { id: "chapter-4", num: "04", label: "식단·팁", chapter: 4 },
+  { id: "chapter-5", num: "05", label: "해외자료", chapter: 5 },
+];
+
+/** 결과 화면 상단의 챕터 점프 바. 버튼을 누르면 해당 챕터로 부드럽게 스크롤한다. */
+function ChapterQuickNav() {
+  const jumpToChapter = (id: string) => {
+    if (typeof document === "undefined") return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <nav
+      aria-label="챕터 바로가기"
+      className="sticky top-[64px] z-10 rounded-2xl border border-mint-200 bg-white/95 p-1.5 shadow-sm shadow-ink-700/5 backdrop-blur supports-[backdrop-filter]:bg-white/85"
+    >
+      <div className="grid grid-cols-5 gap-1">
+        {CHAPTER_TABS.map((tab) => {
+          const theme = CHAPTER_THEMES[tab.chapter];
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => jumpToChapter(tab.id)}
+              aria-label={`${tab.num} ${tab.label} 챕터로 이동`}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 ring-1 ring-inset transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${theme.tab}`}
+            >
+              <span className={`text-[11px] font-black leading-none ${theme.tabNum}`}>
+                {tab.num}
+              </span>
+              <span className="whitespace-nowrap text-[11px] font-bold leading-tight text-ink-900 sm:text-xs">
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** 01~05 챕터 공통 카드: 상단 컬러 바 + 굵은 번호 배지 헤더 + 본문 */
+function ChapterSection({
+  id,
+  chapter,
+  title,
+  desc,
+  icon,
+  children,
+}: {
+  id: string;
+  chapter: ChapterNumber;
+  title: string;
+  desc?: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  const theme = CHAPTER_THEMES[chapter];
+  const num = String(chapter).padStart(2, "0");
+  return (
+    <section
+      id={id}
+      className="scroll-mt-[136px] overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
+    >
+      <div className={`h-2 w-full ${theme.bar}`} aria-hidden="true" />
+      <div className={`border-b px-5 py-4 sm:px-6 ${theme.headerBg}`}>
+        <div className="flex items-start gap-3">
+          <span
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black tracking-tight shadow-sm ${theme.badge}`}
+          >
+            {num}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className={`text-[11px] font-extrabold uppercase tracking-[0.22em] ${theme.kicker}`}>
+              CHAPTER {num}
+            </p>
+            <h2 className="mt-0.5 flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/85 ring-1 ring-black/5">
+                {icon}
+              </span>
+              {title}
+            </h2>
+            {desc ? (
+              <p className="mt-1 text-[15px] leading-relaxed text-ink-800">{desc}</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      <div className="p-5 sm:p-6">{children}</div>
+    </section>
+  );
+}
+
+/** 접기/펼치기 아코디언 (기존 요약·체크리스트·질문을 보조 카드로 정돈) */
+function Accordion({
+  title,
+  icon,
+  note,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  icon: ReactNode;
+  note?: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      open={defaultOpen}
+      className="group rounded-2xl border border-mint-200 bg-white shadow-sm shadow-ink-700/[0.03] transition open:shadow-md"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-2xl px-4 py-3.5 transition hover:bg-mint-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 [&::-webkit-details-marker]:hidden">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-extrabold text-ink-900 sm:text-lg">
+            {title}
+          </span>
+          {note ? (
+            <span className="block text-sm font-semibold leading-snug text-ink-800">
+              {note}
+            </span>
+          ) : null}
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-mint-50 px-2.5 py-1 text-xs font-bold text-ink-700 ring-1 ring-mint-200">
+          <span className="group-open:hidden">펼치기</span>
+          <span className="hidden group-open:inline">접기</span>
+          <ChevronRightIcon className="h-3.5 w-3.5 transition group-open:rotate-90" />
+        </span>
+      </summary>
+      <div className="border-t border-mint-100 px-4 pb-4 pt-3.5 sm:px-5 sm:pb-5">{children}</div>
+    </details>
+  );
+}
 
 /** 보정 배지 판단용: 공백·문장부호를 뗀 비교 문자열 (역류성식도염 == 역류성 식도염) */
 function compactForCompare(text: string): string {
@@ -67,7 +277,7 @@ function SectionHeading({
   );
 }
 
-/** "음식명 — 이유" 형식에서 음식명 부분을 굵게 보여 준다. 구분자가 없으면 그대로 보여 준다. */
+/** "이름 — 설명" 형식에서 앞부분을 굵게 보여 준다. 구분자가 없으면 그대로 보여 준다. */
 function FoodLine({
   text,
   nameClass = "font-bold text-ink-900",
@@ -87,6 +297,150 @@ function FoodLine({
       <span className={nameClass}>{head}</span>
       <span className={descClass}> — {tail}</span>
     </>
+  );
+}
+
+/** 🚨 응급 신호 강조 콜아웃 (붉은/주황 톤) */
+function EmergencyCallout({ text }: { text: string }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-2xl border-2 border-red-300 bg-gradient-to-br from-red-50 via-orange-50 to-amber-50 p-4 shadow-sm shadow-red-500/10 sm:p-5"
+    >
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-sm shadow-red-600/30">
+          <AlertTriangleIcon className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-red-700">
+            EMERGENCY SIGNS
+          </p>
+          <h3 className="text-lg font-extrabold tracking-tight text-red-900 sm:text-xl">
+            🚨 지금 바로 병원 가야 할 때
+          </h3>
+        </div>
+      </div>
+      <p className="mt-3 whitespace-pre-line text-[17px] font-bold leading-relaxed text-red-950">
+        {text}
+      </p>
+      <p className="mt-2.5 text-sm font-semibold leading-relaxed text-red-800">
+        위 신호가 하나라도 해당되면 기다리지 말고 가까운 병원이나 응급실을 바로 찾으세요.
+      </p>
+    </div>
+  );
+}
+
+/** 대표 증상 체크리스트 */
+function SymptomsCard({ items }: { items: string[] }) {
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
+      <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink-900">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint-500 text-white shadow-sm shadow-mint-500/25">
+          <ListChecksIcon className="h-5 w-5" />
+        </span>
+        대표 증상
+      </h3>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {items.map((item, index) => (
+          <li
+            key={index}
+            className="flex items-start gap-2.5 rounded-xl bg-mint-50/70 px-3.5 py-2.5 text-base leading-relaxed text-slate-700 ring-1 ring-mint-200"
+          >
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-mint-500 bg-white text-mint-600">
+              <CheckIcon className="h-3.5 w-3.5" />
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const DASH_LIST_TONES = {
+  sky: {
+    card: "bg-gradient-to-br from-sky-50 to-mint-50 ring-sky-200",
+    icon: "bg-sky-600 shadow-sky-600/25",
+    bullet: "bg-sky-500",
+  },
+  violet: {
+    card: "bg-gradient-to-br from-violet-50 to-white ring-violet-200",
+    icon: "bg-violet-600 shadow-violet-600/25",
+    bullet: "bg-violet-500",
+  },
+} as const;
+
+/** "원인명 — 설명" / "치료명 — 설명" 형태의 2단 카드 */
+function DashListCard({
+  title,
+  subtitle,
+  icon,
+  tone,
+  items,
+}: {
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  tone: keyof typeof DASH_LIST_TONES;
+  items: string[];
+}) {
+  const t = DASH_LIST_TONES[tone];
+  return (
+    <div className={`rounded-2xl p-4 ring-1 sm:p-5 ${t.card}`}>
+      <div className="flex items-center gap-2">
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${t.icon}`}
+        >
+          {icon}
+        </span>
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-ink-700">
+            {subtitle}
+          </p>
+          <h3 className="text-lg font-extrabold tracking-tight text-ink-900">{title}</h3>
+        </div>
+      </div>
+      <ul className="mt-3 space-y-2.5">
+        {items.map((item, index) => (
+          <li
+            key={index}
+            className="flex items-start gap-2.5 rounded-xl bg-white/90 px-3.5 py-3 text-base leading-relaxed ring-1 ring-black/[0.04]"
+          >
+            <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${t.bullet}`} />
+            <span>
+              <FoodLine text={item} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 예방법 카드 */
+function PreventionCard({ items }: { items: string[] }) {
+  return (
+    <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-white p-4 ring-1 ring-emerald-200 sm:p-5">
+      <h3 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink-900">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/25">
+          <ShieldIcon className="h-5 w-5" />
+        </span>
+        예방법
+      </h3>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {items.map((item, index) => (
+          <li
+            key={index}
+            className="flex items-start gap-2.5 rounded-xl bg-white/90 px-3.5 py-2.5 text-base leading-relaxed text-slate-700 ring-1 ring-emerald-200"
+          >
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-white">
+              <CheckIcon className="h-3.5 w-3.5" />
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -117,21 +471,105 @@ export default function ResultView({ result }: { result: MediMapResult }) {
   const wasCorrected =
     !isExample && queryCompact.length > 0 && koreanCompact.length > 0 && queryCompact !== koreanCompact;
 
+  // 01 질환 설명 구조화 필드 (기존 캐시에는 없을 수 있으므로 모두 방어적으로 읽는다)
+  const summary = result.summary ?? { body: "", points: [] };
+  const emergencyWarning = summary.emergencyWarning?.trim() ?? "";
+  const symptoms = summary.symptoms ?? [];
+  const causes = summary.causes ?? [];
+  const treatments = summary.treatments ?? [];
+  const prevention = summary.prevention ?? [];
+  const hasStructuredSummary =
+    Boolean(emergencyWarning) ||
+    symptoms.length > 0 ||
+    causes.length > 0 ||
+    treatments.length > 0 ||
+    prevention.length > 0;
+
+  const summaryInner = (
+    <>
+      {summary.body ? (
+        <p className="whitespace-pre-line text-base leading-8 text-slate-700">{summary.body}</p>
+      ) : null}
+      {summary.points.length > 0 ? (
+        <ul className="mt-3 grid gap-2">
+          {summary.points.map((point, index) => (
+            <li
+              key={index}
+              className="flex items-start gap-2.5 rounded-xl bg-mint-50/80 px-3.5 py-3 text-base leading-relaxed text-slate-700 ring-1 ring-mint-200"
+            >
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+
+  const checklistInner = (
+    <>
+      {result.checklist.length > 0 ? (
+        <div>
+          <h4 className="flex items-center gap-1.5 text-base font-extrabold text-ink-900">
+            <CheckIcon className="h-4 w-4 text-mint-600" />
+            진료 전 핵심 체크포인트
+          </h4>
+          <ul className="mt-2 space-y-2">
+            {result.checklist.map((item, index) => (
+              <li
+                key={index}
+                className="flex items-start gap-2.5 text-base leading-relaxed text-slate-700"
+              >
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-mint-500 text-white">
+                  <CheckIcon className="h-3.5 w-3.5" />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {result.questions.length > 0 ? (
+        <div className={result.checklist.length > 0 ? "mt-5" : undefined}>
+          <h4 className="flex items-center gap-1.5 text-base font-extrabold text-ink-900">
+            <MessageIcon className="h-4 w-4 text-ink-700" />
+            의사에게 물어볼 질문 리스트
+          </h4>
+          <ol className="mt-2.5 space-y-2">
+            {result.questions.map((question, index) => (
+              <li
+                key={index}
+                className="flex items-start gap-2.5 rounded-xl bg-mint-50 p-3 ring-1 ring-mint-200"
+              >
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-700 text-sm font-extrabold text-white">
+                  {index + 1}
+                </span>
+                <span className="text-base leading-relaxed text-slate-700">{question}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </>
+  );
+
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
-      {/* ── 1. 쉬운 한국어 해설 (① 쉬운 요약 + ② 진료 전 체크포인트·질문) ── */}
-      <section
-        className="overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
-        aria-label="쉬운 한국어 해설"
-      >
-        <div className="border-b border-mint-100 bg-gradient-to-r from-mint-100 via-mint-50 to-white px-5 py-4 sm:px-6">
-          <SectionHeading
-            icon={<BookOpenIcon className="h-5 w-5" />}
-            title="쉬운 한국어 해설"
-            desc="① 한눈에 보는 쉬운 요약 → ② 진료 전 핵심 체크포인트 & 의사에게 물어볼 질문 리스트 순서로 읽어 보세요."
-          />
+      {/* ── 상단 챕터 퀵 탭 (01~05 점프 바) ─────────────────────── */}
+      <ChapterQuickNav />
 
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      {/* ── 01 질환설명 ─────────────────────────────────────────── */}
+      <ChapterSection
+        id="chapter-1"
+        chapter={1}
+        title="질환설명"
+        desc="응급 신호·대표 증상·원인·치료·예방을 한눈에 보고, 진료 전에 챙길 것을 확인하세요."
+        icon={<BookOpenIcon className="h-5 w-5 text-mint-700" />}
+      >
+        {/* 질환 이름·한 줄 정의 헤더 */}
+        <div className="rounded-2xl border border-mint-200 bg-gradient-to-r from-mint-50 via-mint-50/60 to-white px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <p className="text-2xl font-extrabold tracking-tight text-ink-900">
               {result.koreanName}
             </p>
@@ -144,7 +582,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
           {wasCorrected ? (
             <p className="mt-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-mint-50 px-2.5 py-1 text-xs font-bold text-ink-700 ring-1 ring-inset ring-mint-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ink-700 ring-1 ring-inset ring-mint-300">
                 <SparklesIcon className="h-3 w-3 text-mint-600" />
                 {`입력한 '${result.query}' → '${result.koreanName}'(으)로 찾아드렸어요`}
               </span>
@@ -167,111 +605,100 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </div>
         </div>
 
-        <div className="space-y-4 p-5 sm:p-6">
-          {/* ① 한눈에 보는 쉬운 요약 */}
-          <div className="rounded-2xl bg-gradient-to-br from-mint-50 to-mint-100 p-4 ring-1 ring-mint-200 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${STEP_BADGE} bg-ink-700`}>1</span>
-              <h3 className="text-lg font-extrabold text-ink-900">
-                한눈에 보는 쉬운 요약
-              </h3>
-              <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
-                {result.koreanName} · 환자·보호자용
-              </span>
-            </div>
+        {hasStructuredSummary ? (
+          <div className="mt-4 space-y-4">
+            {/* 1) 🚨 지금 바로 병원 가야 할 때 */}
+            {emergencyWarning ? <EmergencyCallout text={emergencyWarning} /> : null}
 
-            {result.summary.body ? (
-              <p className="mt-3 whitespace-pre-line text-base leading-8 text-slate-700">
-                {result.summary.body}
-              </p>
-            ) : null}
+            {/* 2) 대표 증상 */}
+            {symptoms.length > 0 ? <SymptomsCard items={symptoms} /> : null}
 
-            {result.summary.points.length > 0 ? (
-              <ul className="mt-4 grid gap-2">
-                {result.summary.points.map((point, index) => (
-                  <li
-                    key={index}
-                    className="flex items-start gap-2.5 rounded-xl bg-white/90 px-3.5 py-3 text-base leading-relaxed text-slate-700 ring-1 ring-mint-200"
-                  >
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-
-          {/* ② 진료 전 핵심 체크포인트 & 의사에게 물어볼 질문 리스트 */}
-          <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${STEP_BADGE} bg-ink-700`}>2</span>
-              <h3 className="text-lg font-extrabold text-ink-900">
-                진료 전 핵심 체크포인트 &amp; 의사에게 물어볼 질문 리스트
-              </h3>
-              <span className="rounded-full bg-mint-50 px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
-                <ListChecksIcon className="mr-0.5 inline h-3 w-3" />
-                질문 리스트 포함
-              </span>
-            </div>
-
-            {result.checklist.length > 0 ? (
-              <div className="mt-3">
-                <h4 className="flex items-center gap-1.5 text-base font-extrabold text-ink-900">
-                  <CheckIcon className="h-4 w-4 text-mint-600" />
-                  진료 전 핵심 체크포인트
-                </h4>
-                <ul className="mt-2 space-y-2">
-                  {result.checklist.map((item, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start gap-2.5 text-base leading-relaxed text-slate-700"
-                    >
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-mint-500 text-white">
-                        <CheckIcon className="h-3.5 w-3.5" />
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+            {/* 3) 왜 생기나요? (원인) & 병원 검사 · 치료법 */}
+            {causes.length > 0 || treatments.length > 0 ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {causes.length > 0 ? (
+                  <DashListCard
+                    title="왜 생기나요?"
+                    subtitle="원인"
+                    tone="sky"
+                    icon={<SparklesIcon className="h-4 w-4" />}
+                    items={causes}
+                  />
+                ) : null}
+                {treatments.length > 0 ? (
+                  <DashListCard
+                    title="병원 검사 · 치료법"
+                    subtitle="검사 · 치료"
+                    tone="violet"
+                    icon={<HospitalIcon className="h-4 w-4" />}
+                    items={treatments}
+                  />
+                ) : null}
               </div>
             ) : null}
 
-            {result.questions.length > 0 ? (
-              <div className="mt-5">
-                <h4 className="flex items-center gap-1.5 text-base font-extrabold text-ink-900">
-                  <MessageIcon className="h-4 w-4 text-ink-700" />
-                  의사에게 물어볼 질문 리스트
-                </h4>
-                <ol className="mt-2.5 space-y-2">
-                  {result.questions.map((question, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start gap-2.5 rounded-xl bg-mint-50 p-3 ring-1 ring-mint-200"
-                    >
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-700 text-sm font-extrabold text-white">
-                        {index + 1}
-                      </span>
-                      <span className="text-base leading-relaxed text-slate-700">
-                        {question}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+            {/* 4) 예방법 */}
+            {prevention.length > 0 ? <PreventionCard items={prevention} /> : null}
+
+            {/* 5) 기존 요약·체크리스트·질문은 아코디언으로 정돈 */}
+            {summary.body || summary.points.length > 0 ? (
+              <Accordion
+                title="한눈에 보는 쉬운 요약"
+                icon={<BookOpenIcon className="h-4 w-4" />}
+                note={`요약 본문과 핵심 포인트 ${summary.points.length}개 자세히 보기`}
+              >
+                {summaryInner}
+              </Accordion>
+            ) : null}
+
+            {result.checklist.length > 0 || result.questions.length > 0 ? (
+              <Accordion
+                title="진료 전 체크포인트 & 의사에게 물어볼 질문"
+                icon={<ListChecksIcon className="h-4 w-4" />}
+                note={`체크포인트 ${result.checklist.length}개 · 질문 ${result.questions.length}개`}
+              >
+                {checklistInner}
+              </Accordion>
             ) : null}
           </div>
-        </div>
-      </section>
+        ) : (
+          /* 기존 캐시 호환: 구조화 필드가 없으면 기존 ①·② 카드를 펼쳐서 보여 준다. */
+          <div className="mt-4 space-y-4">
+            <div className="rounded-2xl bg-gradient-to-br from-mint-50 to-mint-100 p-4 ring-1 ring-mint-200 sm:p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`${STEP_BADGE} bg-ink-700`}>1</span>
+                <h3 className="text-lg font-extrabold text-ink-900">
+                  한눈에 보는 쉬운 요약
+                </h3>
+                <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
+                  {result.koreanName} · 환자·보호자용
+                </span>
+              </div>
+              <div className="mt-3">{summaryInner}</div>
+            </div>
 
-      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<LocationIcon className="h-5 w-5" />}
-          title="진료받을 곳"
-          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
-        />
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`${STEP_BADGE} bg-ink-700`}>2</span>
+                <h3 className="text-lg font-extrabold text-ink-900">
+                  진료 전 핵심 체크포인트 &amp; 의사에게 물어볼 질문 리스트
+                </h3>
+              </div>
+              <div className="mt-3">{checklistInner}</div>
+            </div>
+          </div>
+        )}
+      </ChapterSection>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* ── 02 병원찾기 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
+      <ChapterSection
+        id="chapter-2"
+        chapter={2}
+        title="병원찾기"
+        desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
+        icon={<LocationIcon className="h-5 w-5 text-sky-700" />}
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-ink-800">추천 진료과</span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-ink-700 to-mint-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm shadow-ink-700/15">
             <HospitalIcon className="h-4 w-4" />
@@ -284,16 +711,16 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           koreanName={result.koreanName}
           links={result.departmentLinks}
         />
-      </section>
+      </ChapterSection>
 
-      {/* ── 3. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<HospitalIcon className="h-5 w-5" />}
-          title={"국내 주요 의료진 Top 5 : '명의'"}
-          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
-        />
-
+      {/* ── 03 명의 (국내 주요 의료진 Top 5) ───────────────────────── */}
+      <ChapterSection
+        id="chapter-3"
+        chapter={3}
+        title="명의"
+        desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
+        icon={<HospitalIcon className="h-5 w-5 text-violet-700" />}
+      >
         {/* EBS 〈명의〉 영상 바로 보기 — 실제 공식 영상이 확인된 경우에만 렌더링 */}
         {ebsYoutubeUrl ? (
           <a
@@ -301,7 +728,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`EBS 명의 영상 바로 보기: ${ebsYoutubeTitle ?? result.koreanName}`}
-            className="group mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
+            className="group flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-red-200">
               <YouTubeIcon className="h-7 w-7 text-red-600" />
@@ -327,8 +754,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </a>
         ) : null}
 
+        <h3 className="mt-5 flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink-900">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/25">
+            <HospitalIcon className="h-5 w-5" />
+          </span>
+          국내 주요 의료진 Top 5
+        </h3>
+
         {result.topDoctors.length > 0 ? (
-          <ol className="mt-4 space-y-3">
+          <ol className="mt-3 space-y-3">
             {result.topDoctors.map((doctor, index) => {
               const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
               return (
@@ -337,12 +771,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-sm font-extrabold text-white shadow-sm">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-ink-700 text-sm font-extrabold text-white shadow-sm">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <h3 className="text-lg font-extrabold text-ink-900">{doctor.name}</h3>
+                        <h4 className="text-lg font-extrabold text-ink-900">{doctor.name}</h4>
                         <span className="text-sm font-bold text-ink-800">{doctor.hospital}</span>
                         {doctor.department ? (
                           <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
@@ -390,7 +824,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             })}
           </ol>
         ) : (
-          <p className="mt-4 rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
+          <p className="mt-3 rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
             이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
             {result.recommendedDepartment}) 병원을 찾아보세요.
           </p>
@@ -400,23 +834,18 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           {TOP_DOCTORS_DISCLAIMER}
         </p>
-      </section>
+      </ChapterSection>
 
-      {/* ── 4. 🥗 음식 · 과일 · 식단 & 생활 관리 ───────────────────── */}
-      {hasDietGuide ? (
-        <section
-          className="overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
-          aria-label="음식 · 과일 · 식단 & 생활 관리"
-        >
-          <div className="border-b border-mint-100 bg-gradient-to-r from-mint-100 via-mint-50 to-white px-5 py-4 sm:px-6">
-            <SectionHeading
-              icon={<LeafIcon className="h-5 w-5" />}
-              title="🥗 음식 · 과일 · 식단 & 생활 관리"
-              desc="회복에 도움이 되는 음식·과일과 하루 식단 예시, 피해야 할 음식, 집에서 챙길 생활 관리 팁을 모았어요."
-            />
-          </div>
-
-          <div className="space-y-4 p-5 sm:p-6">
+      {/* ── 04 식단·팁 (🥗 음식 · 과일 · 식단 & 생활 관리) ───────────── */}
+      <ChapterSection
+        id="chapter-4"
+        chapter={4}
+        title="식단·팁"
+        desc="회복에 도움이 되는 음식·과일과 하루 식단 예시, 피해야 할 음식, 집에서 챙길 생활 관리 팁을 모았어요."
+        icon={<LeafIcon className="h-5 w-5 text-emerald-700" />}
+      >
+        {hasDietGuide ? (
+          <div className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               {diet.helpfulFoods.length > 0 ? (
                 <div className="rounded-2xl bg-gradient-to-br from-mint-50 to-mint-100 p-4 ring-1 ring-mint-200 sm:p-5">
@@ -548,113 +977,128 @@ export default function ResultView({ result }: { result: MediMapResult }) {
               식단 안내는 일반적인 회복 참고용이며, 아이의 알레르기·연령에 따라 조절해 주세요.
             </p>
           </div>
-        </section>
-      ) : null}
+        ) : (
+          <p className="rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
+            이 병명에 대한 맞춤 식단·생활 관리 안내가 아직 준비되지 않았어요. 위 챕터의 생활 관리
+            내용을 참고하고, 식이 제한이 필요하면 의료진과 상의하세요.
+          </p>
+        )}
+      </ChapterSection>
 
-      {/* ── 5. 이미지 · 의학 다이어그램 ──────────────────────────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<ImageIcon className="h-5 w-5" />}
-          title="이미지 · 의학 다이어그램"
-          desc="정확한 영문 의학용어로 Google 이미지 검색을 바로 열어 증상 사진·해부 그림·도표를 찾아볼 수 있어요."
-        />
+      {/* ── 05 해외자료 (해외 전문 자료 + 이미지·의학 다이어그램) ────── */}
+      <ChapterSection
+        id="chapter-5"
+        chapter={5}
+        title="해외자료"
+        desc="해외 전문 자료와 이미지·의학 다이어그램을 바로 확인해 보세요."
+        icon={<GlobeIcon className="h-5 w-5 text-amber-700" />}
+      >
+        {/* 이미지 · 의학 다이어그램 */}
+        <div className="rounded-2xl border border-mint-200 bg-white p-4 sm:p-5">
+          <SectionHeading
+            icon={<ImageIcon className="h-5 w-5" />}
+            title="이미지 · 의학 다이어그램"
+            desc="정확한 영문 의학용어로 Google 이미지 검색을 바로 열어 증상 사진·해부 그림·도표를 찾아볼 수 있어요."
+          />
 
-        <div className="mt-4">
-          <a
-            href={result.links.googleImages}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex flex-wrap items-center gap-3 rounded-2xl border border-mint-200 bg-gradient-to-r from-mint-50 to-white p-4 transition hover:border-mint-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-nowrap sm:gap-4 sm:p-5"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-ink-700 ring-1 ring-mint-200">
-              <ImageIcon className="h-6 w-6" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-lg font-extrabold text-ink-900 group-hover:text-ink-700">
-                Google 이미지 검색
-                <ExternalIcon className="h-4 w-4 text-ink-700/70" />
+          <div className="mt-4">
+            <a
+              href={result.links.googleImages}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-wrap items-center gap-3 rounded-2xl border border-mint-200 bg-gradient-to-r from-mint-50 to-white p-4 transition hover:border-mint-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-nowrap sm:gap-4 sm:p-5"
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-ink-700 ring-1 ring-mint-200">
+                <ImageIcon className="h-6 w-6" />
               </span>
-              <span className="mt-1 block break-words text-sm leading-relaxed text-slate-700">
-                검색어 · {result.links.googleImagesQuery}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-lg font-extrabold text-ink-900 group-hover:text-ink-700">
+                  Google 이미지 검색
+                  <ExternalIcon className="h-4 w-4 text-ink-700/70" />
+                </span>
+                <span className="mt-1 block break-words text-sm leading-relaxed text-slate-700">
+                  검색어 · {result.links.googleImagesQuery}
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-slate-700">
+                  증상 사진·해부 그림·도표를 폭넓게 찾아볼 수 있어요.
+                </span>
               </span>
-              <span className="mt-1 block text-sm leading-relaxed text-slate-700">
-                증상 사진·해부 그림·도표를 폭넓게 찾아볼 수 있어요.
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-ink-700/15 transition group-hover:from-ink-800 group-hover:to-mint-700">
+                이미지 검색
+                <ExternalIcon className="h-3.5 w-3.5" />
               </span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-ink-700/15 transition group-hover:from-ink-800 group-hover:to-mint-700">
-              이미지 검색
-              <ExternalIcon className="h-3.5 w-3.5" />
-            </span>
-          </a>
+            </a>
+          </div>
+
+          <p className="mt-3 flex items-start gap-1.5 text-sm leading-relaxed text-slate-700">
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            이미지의 저작권은 원작자에게 있어요. 검색 결과를 사용할 때는 이미지의 출처와
+            라이선스를 꼭 확인하세요.
+          </p>
         </div>
 
-        <p className="mt-3 flex items-start gap-1.5 text-sm leading-relaxed text-slate-700">
-          <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-          이미지의 저작권은 원작자에게 있어요. 검색 결과를 사용할 때는 이미지의 출처와 라이선스를 꼭 확인하세요.
-        </p>
-      </section>
+        {/* 해외 전문 자료 */}
+        <div className="mt-4">
+          <SectionHeading
+            icon={<GlobeIcon className="h-5 w-5" />}
+            title="해외 전문 자료"
+            desc="관련글을 더 확인해 보세요"
+          />
 
-      {/* ── 6. 해외 전문 자료 (진료과별 협회·대학병원·FDA·PubMed) ─────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<GlobeIcon className="h-5 w-5" />}
-          title="해외 전문 자료"
-          desc="관련글을 더 확인해 보세요"
-        />
+          <div className="mt-4 grid gap-3">
+            {result.sources.map((source) => (
+              <div
+                key={source.id}
+                className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h3 className="text-lg font-extrabold text-ink-900">
+                    {source.name}
+                  </h3>
+                  <span className="text-sm font-bold text-ink-800">{source.nameKo}</span>
+                  <span className="w-full text-sm text-slate-700 sm:ml-auto sm:w-auto">
+                    {source.org}
+                  </span>
+                </div>
+                {source.domain ? (
+                  <p className="mt-0.5 text-sm font-semibold text-mint-700">{source.domain}</p>
+                ) : null}
 
-        <div className="mt-4 grid gap-3">
-          {result.sources.map((source) => (
-            <div
-              key={source.id}
-              className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4 sm:p-5"
-            >
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h3 className="text-lg font-extrabold text-ink-900">
-                  {source.name}
-                </h3>
-                <span className="text-sm font-bold text-ink-800">{source.nameKo}</span>
-                <span className="w-full text-sm text-slate-700 sm:ml-auto sm:w-auto">
-                  {source.org}
-                </span>
-              </div>
-              {source.domain ? (
-                <p className="mt-0.5 text-sm font-semibold text-mint-700">{source.domain}</p>
-              ) : null}
+                <p className="mt-2 text-base leading-relaxed text-slate-700">{source.tip}</p>
 
-              <p className="mt-2 text-base leading-relaxed text-slate-700">{source.tip}</p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={
-                    source.isSearchFallback
-                      ? `${source.name} 사이트 내 관련글 검색`
-                      : `${source.name} 관련 글 바로 보기`
-                  }
-                  className={PRIMARY_LINK}
-                >
-                  <ExternalIcon className="h-3.5 w-3.5" />
-                  {source.isSearchFallback ? "사이트 내 관련글 검색" : "글 바로 보기"}
-                </a>
-
-                {!source.isSearchFallback ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <a
-                    href={source.searchUrl}
+                    href={source.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-1.5 py-1 text-sm font-semibold text-slate-700 underline decoration-slate-400 underline-offset-2 transition hover:text-ink-700"
+                    aria-label={
+                      source.isSearchFallback
+                        ? `${source.name} 사이트 내 관련글 검색`
+                        : `${source.name} 관련 글 바로 보기`
+                    }
+                    className={PRIMARY_LINK}
                   >
-                    이 사이트에서 더 찾기
-                    <ExternalIcon className="h-3 w-3" />
+                    <ExternalIcon className="h-3.5 w-3.5" />
+                    {source.isSearchFallback ? "사이트 내 관련글 검색" : "글 바로 보기"}
                   </a>
-                ) : null}
+
+                  {!source.isSearchFallback ? (
+                    <a
+                      href={source.searchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-1.5 py-1 text-sm font-semibold text-slate-700 underline decoration-slate-400 underline-offset-2 transition hover:text-ink-700"
+                    >
+                      이 사이트에서 더 찾기
+                      <ExternalIcon className="h-3 w-3" />
+                    </a>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </section>
+      </ChapterSection>
     </article>
   );
 }

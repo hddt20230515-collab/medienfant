@@ -29,8 +29,8 @@
 4. **참고용 국내 주요 의료진 Top 5**
    - Gemini 응답 스키마에 `topDoctors`(최대 5명: `name`, `hospital`, `department`, `specialty`, `reason`)를 추가해 '참고용 국내 주요 의료진 Top 5' 카드로 표시합니다.
    - `name` 에는 클리닉 이름이 아니라 실제 의사 성함(교수/전문의)을 적도록 프롬프트에서 지시하며, EBS 〈명의〉 출연진 → 국내 상급종합병원 대표 교수진 순으로 채웁니다.
-   - `KAKAO_REST_API_KEY` 가 있으면 `/api/search` 가 Gemini 호출 전에 카카오 웹 검색 API(`https://dapi.kakao.com/v2/search/web`, `{병명} EBS 명의 교수`, 2초 타임아웃·최대 6건)로 제목·요약 스니펫을 가져와 `[참고 웹 검색 결과]`로 프롬프트에 함께 전달합니다. 키가 없거나 실패·타임아웃이면 조용히 건너뛰고 검색은 그대로 진행됩니다.
-   - **EBS 〈명의〉 영상 바로 보기**: ① 먼저 YouTube 검색 결과 페이지(`https://www.youtube.com/results?search_query=EBS+명의+{병명}`, 2.5초 타임아웃)의 `ytInitialData` 에서 `videoRenderer` 를 직접 읽어, 채널명에 `EBS`가 포함되고 제목에 `명의` 또는 `EBS`가 있으며 질환명이 제목에 맞는 **Shorts가 아닌** 공식 EBS 영상을 찾습니다. 질환명은 `소아중이염`·`급성위염`·`퇴행성관절염`처럼 수식어(`소아`, `어린이`, `급성`, `만성`, `퇴행성`, `아토피`, `질환`, `증후군` 등)가 붙어 있어도 수식어를 뺀 핵심 질환명(`coreQuery`, 예: `중이염`·`위염`·`관절염`·`피부염`)의 핵심 단어를 제목에서 인정하며, 1차 YouTube 검색에서 못 찾으면 `EBS 명의 {coreQuery}`로 한 번 더 조회합니다. ② YouTube 검색이 비어 있거나 막히면 카카오 웹 검색(`site:youtube.com/watch EBS 명의 {병명}`)으로 유튜브 후보를 모아 YouTube oEmbed(`https://www.youtube.com/oembed`)로 실제 `author_name`(EBS 포함)과 `title`(명의+질환명)을 검증합니다. ③ 원래 검색어로 영상을 못 찾고 Gemini가 돌려준 표준 병명(`result.koreanName`)이 검색어와 다르면, 그 표준 병명으로 한 번 더 확인합니다(일상어·오타·구체 증상 검색 대응). 공식 EBS 채널·'명의'/'EBS' 제목·Shorts 제외·질환 관련성 검증을 모두 통과한 영상이 확인될 때만 그 직접 링크(`links.ebsYoutubeUrl`)와 제목(`links.ebsYoutubeTitle`)을 채워 섹션 상단에 버튼을 표시하며, 확인되지 않으면 유튜브 버튼을 표시하지 않습니다. (의료진 카드의 유튜브 검색 버튼은 두지 않습니다.)
+   - `KAKAO_REST_API_KEY` 가 있으면 `/api/search` 가 Gemini 호출 전에 카카오 웹 검색 API(`https://dapi.kakao.com/v2/search/web`)로 **2개 쿼리를 병렬(`Promise.all`) 조회**해 제목·요약 스니펫을 합치고(중복 제거, 총 3,600자 이내), `[참고 웹 검색 결과]`로 프롬프트에 함께 전달합니다. 쿼리 A는 `{병명} EBS 명의 출연 교수 병원`(size=6), 쿼리 B는 `{병명} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료`(size=4)이며 각 2초 타임아웃입니다. 키가 없거나 한쪽이 실패·타임아웃이어도 나머지 결과로 계속 진행합니다.
+   - **EBS 〈명의〉 영상 바로 보기**: ① 먼저 YouTube 검색 결과 페이지(`https://www.youtube.com/results?search_query=EBS+명의+{병명}`, 2.5초 타임아웃)의 `ytInitialData` 에서 `videoRenderer` 를 직접 읽어, **채널명(`owner`)에 `EBS`가 포함되고 제목에 `명의`가 들어 있으며** 질환명이 제목에 맞는 **Shorts가 아닌** 공식 EBS 〈명의〉 영상만 찾습니다. `[EBS놀이터]`·`[#EBS평생학교]` 같은 키즈·일반 교양 프로그램 영상은 제목·채널명에 `명의`/`EBS`가 있어도 제외합니다. 질환명은 `소아중이염`·`급성위염`·`퇴행성관절염`처럼 수식어(`소아`, `어린이`, `급성`, `만성`, `퇴행성`, `아토피`, `질환`, `증후군` 등)가 붙어 있어도 수식어를 뺀 핵심 질환명(`coreQuery`, 예: `중이염`·`위염`·`관절염`·`피부염`)의 핵심 단어를 제목에서 인정하며, 1차 YouTube 검색에서 못 찾으면 `EBS 명의 {coreQuery}`로 한 번 더 조회합니다. ② YouTube 검색이 비어 있거나 막히면 카카오 웹 검색(`site:youtube.com/watch EBS 명의 {병명}`)으로 유튜브 후보를 모아 YouTube oEmbed(`https://www.youtube.com/oembed`)로 실제 `author_name`(EBS 포함)과 `title`(명의 포함, 키즈·교양 프로그램 제외)을 검증합니다. ③ 원래 검색어로 영상을 못 찾고 Gemini가 돌려준 표준 병명(`result.koreanName`)이 검색어와 다르면, 그 표준 병명으로 한 번 더 확인합니다(일상어·오타·구체 증상 검색 대응). ④ 그래도 못 찾으면 Gemini가 제시한 연관 병명(`suggestedQueries`) 상위 2개까지 순차 조회해(각 조회도 `owner`에 EBS + `title`에 명의 + 연관 병명 관련성 + Shorts 제외 조건을 모두 만족해야 채택, 전체 확장 예산 10초) 최대한 많은 질환이 실제 〈명의〉 영상과 연결되게 합니다. 모든 검증을 통과한 영상이 확인될 때만 그 직접 링크(`links.ebsYoutubeUrl`)와 제목(`links.ebsYoutubeTitle`)을 채워 섹션 상단에 버튼을 표시하며, 확인되지 않으면 유튜브 버튼을 표시하지 않습니다. (의료진 카드의 유튜브 검색 버튼은 두지 않습니다.)
    - "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요" 면책 안내와 병원명+의료진 네이버/구글 검색 바로가기 버튼을 제공합니다.
 5. **🥗 음식 · 과일 · 식단 & 생활 관리 가이드**
    - Gemini 응답 스키마에 `dietGuide`(`helpfulFoods`, `helpfulFruits`, `mealTips`, `avoidFoods`, `lifestyleTips`)를 추가해 '쉬운 한국어 해설' 바로 다음 섹션에 표시합니다.
@@ -140,7 +140,15 @@ vercel --prod     # 프로덕션 배포
     "abbreviationPronunciation": "에스에스엔에이치엘",
     "ipa": "/ˈsʌdən .../",
     "oneLiner": "72시간 이내에 갑자기 생기는 감각신경성 청력 저하 ...",
-    "summary": { "body": "...", "points": ["..."] },
+    "summary": {
+      "body": "...",
+      "points": ["..."],
+      "emergencyWarning": "72시간 이내 초기 평가가 중요하며, 어지럼증·마비·갑작스러운 청력 저하가 동반되면 오늘 바로 이비인후과를 찾으세요.",
+      "causes": ["바이러스 감염 — 내이 또는 청신경에 바이러스 염증이 생긴 경우예요."],
+      "symptoms": ["한쪽 귀가 갑자기 먹먹하고 소리가 잘 들리지 않아요."],
+      "treatments": ["순음청력검사 — 어느 주파수에서 청력이 얼마나 떨어졌는지 확인해요."],
+      "prevention": ["이어폰 음량을 줄이고 소음이 심한 곳에서는 귀마개를 사용해요."]
+    },
     "wordBreakdown": [{ "term": "Sudden", "meaning": "...", "note": "..." }],
     "checklist": ["..."],
     "questions": ["..."],
@@ -180,6 +188,12 @@ vercel --prod     # 프로덕션 배포
 ```
 
 응답 헤더 `X-Cache: HIT | MISS` 로 캐시 적중 여부를 확인할 수 있습니다.
+
+`summary.emergencyWarning`·`causes`·`symptoms`·`treatments`·`prevention` 은 선택(optional) 필드로, 기존 캐시·응답과의 호환을 위해 없을 수도 있습니다. 없으면 화면은 기존 `body`·`points` 카드로 자동 폴백합니다.
+
+#### 결과 화면의 챕터 구성
+
+결과 화면은 상단 점프 바(`01 질환설명` · `02 병원찾기` · `03 명의` · `04 식단·팁` · `05 해외자료`)와 `id="chapter-1"`~`id="chapter-5"` 앵커로 나뉘며, 탭을 누르면 `scrollIntoView({ behavior: "smooth" })` 로 해당 챕터로 이동합니다. 01 챕터는 🚨 응급 신호 → 대표 증상 → 원인·검사/치료 → 예방법 → 기존 요약·체크리스트·질문 아코디언 순서로 보여 줍니다.
 
 ### `POST /api/analyze-image` — body: `{ "image": "data:image/jpeg;base64,..." }`
 

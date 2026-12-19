@@ -61,6 +61,28 @@ export interface DietGuide {
   lifestyleTips: string[];
 }
 
+/**
+ * 01 질환 설명에 쓰는 요약 블록.
+ * body·points 는 기존부터 있던 필수 필드이고, 아래 구조화 필드는
+ * 기존 캐시·응답과의 호환을 위해 모두 선택(optional)으로 둔다.
+ */
+export interface DiseaseSummary {
+  /** ① 한눈에 보는 쉬운 요약 본문 */
+  body: string;
+  /** 핵심 포인트 불릿 */
+  points: string[];
+  /** 🚨 지금 바로 병원에 가야 하는 응급 신호 1~2문장 */
+  emergencyWarning?: string;
+  /** 주요 원인 2~4개 ("원인명 — 한 줄 설명") */
+  causes?: string[];
+  /** 대표 증상 3~5개 */
+  symptoms?: string[];
+  /** 병원 검사 및 치료법 2~4개 ("치료/검사명 — 한 줄 설명") */
+  treatments?: string[];
+  /** 예방법 2~4개 */
+  prevention?: string[];
+}
+
 /** Gemini 구조화 출력(JSON)과 1:1로 맞춘 모델 응답 형태 */
 export interface ModelOutput {
   /** 질병/증상으로 인식했는지 여부 */
@@ -77,12 +99,8 @@ export interface ModelOutput {
   ipa: string;
   /** 한 줄 정의 */
   oneLiner: string;
-  summary: {
-    /** ① 한눈에 보는 쉬운 요약 본문 */
-    body: string;
-    /** 핵심 포인트 불릿 */
-    points: string[];
-  };
+  /** ① 질환 설명 요약 (본문·핵심 포인트 + 응급 신호·원인·증상·치료·예방) */
+  summary: DiseaseSummary;
   /** ② 의학용어 쪼개서 보기 */
   wordBreakdown: WordPart[];
   /** ③ 병원 진료 전 핵심 체크포인트 */
@@ -145,10 +163,8 @@ export interface MediMapResult {
   abbreviationPronunciation: string;
   ipa: string;
   oneLiner: string;
-  summary: {
-    body: string;
-    points: string[];
-  };
+  /** 01 질환 설명 요약 (본문·핵심 포인트 + 응급 신호·원인·증상·치료·예방) */
+  summary: DiseaseSummary;
   wordBreakdown: WordPart[];
   checklist: string[];
   questions: string[];
