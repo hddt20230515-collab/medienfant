@@ -412,7 +412,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5 sm:pt-7">
         {/* ── 검색 영역 ─────────────────────────────────────── */}
-        <section aria-label="병명 검색">
+        <section aria-label="병명·사진 검색">
           <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-ink-900 text-balance sm:text-3xl">
             평소 쓰는 병명을,{" "}
             <span className="text-mint-600">쉬운 해설과 영문 의학용어</span>로
@@ -422,90 +422,119 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
             올려 보세요.
           </p>
 
-          <form onSubmit={handleSubmit} role="search" className="mt-4">
-            <label htmlFor="medimap-query" className="sr-only">
-              병명 검색
-            </label>
-            <div className="relative flex items-center">
-              <SearchIcon className="pointer-events-none absolute left-4 h-5 w-5 text-mint-500/70" />
-              <input
-                id="medimap-query"
-                ref={inputRef}
-                type="search"
-                name="q"
-                inputMode="search"
-                enterKeyHint="search"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={MAX_QUERY_LENGTH}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                placeholder="병명을 입력하세요 (예: 이석증)"
-                className="h-14 w-full rounded-2xl border border-mint-300 bg-white pl-11 pr-28 text-base text-ink-900 shadow-sm shadow-ink-700/5 outline-none transition placeholder:text-slate-600 focus:border-mint-500 focus:ring-4 focus:ring-mint-100"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="absolute right-1.5 inline-flex h-11 items-center gap-1 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 text-base font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
-              >
-                {loading ? "찾는 중…" : "검색"}
-              </button>
-            </div>
-          </form>
-
-          {/* ── 사진으로 찾기 (외상·증상 사진 업로드) ─────────── */}
-          <div className="mt-3 rounded-2xl border border-dashed border-mint-300 bg-mint-100/60 p-3">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-base font-extrabold text-ink-900">사진으로 찾기</p>
-                <p className="mt-0.5 text-sm leading-relaxed text-ink-800">
-                  상처·피부 발진 등 증상 부위 사진을 올리면 가능한 병명 후보를 찾아드려요.
-                </p>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* ── 카드 1: 병명으로 찾기 ─────────────────────── */}
+            <form
+              onSubmit={handleSubmit}
+              role="search"
+              className="flex flex-col justify-between rounded-2xl border-2 border-mint-300 bg-white p-5 shadow-sm"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200">
+                  <SearchIcon className="h-6 w-6" />
+                </span>
+                <div className="min-w-0">
+                  <label
+                    htmlFor="medimap-query"
+                    className="block text-lg font-bold leading-snug text-ink-900 sm:text-xl"
+                  >
+                    병명으로 찾기
+                  </label>
+                  <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
+                    아이 증상이나 병명을 입력해 주세요
+                  </p>
+                </div>
               </div>
-              <div className="flex shrink-0 gap-2">
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={handleImageInputChange}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                />
-                <input
-                  ref={albumInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageInputChange}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                />
+
+              <div className="mt-4 flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-mint-500/70" />
+                  <input
+                    id="medimap-query"
+                    ref={inputRef}
+                    type="search"
+                    name="q"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    maxLength={MAX_QUERY_LENGTH}
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    placeholder="병명을 입력하세요 (예: 이석증)"
+                    className="h-12 w-full rounded-xl border border-mint-300 bg-white pl-10 pr-3 text-base text-ink-900 shadow-sm shadow-ink-700/5 outline-none transition placeholder:text-slate-600 focus:border-mint-500 focus:ring-4 focus:ring-mint-100 sm:h-13"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-5 text-base font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
+                >
+                  {loading ? "찾는 중…" : "검색"}
+                </button>
+              </div>
+            </form>
+
+            {/* ── 카드 2: 사진으로 찾기 (외상·증상 사진 업로드) ── */}
+            <div className="flex flex-col justify-between rounded-2xl border-2 border-mint-300 bg-mint-50/40 p-5 shadow-sm">
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-600 text-white shadow-sm">
+                  <PhotoIcon className="h-6 w-6" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-lg font-bold leading-snug text-ink-900 sm:text-xl">
+                    사진으로 찾기
+                  </p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
+                    다친 부위·발진·외상 사진을 올려 주세요
+                  </p>
+                </div>
+              </div>
+
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handleImageInputChange}
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+              <input
+                ref={albumInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageInputChange}
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={imageAnalyzing}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-bold text-ink-800 shadow-sm ring-1 ring-mint-300 transition hover:bg-mint-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-none"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-mint-600 to-mint-500 px-3 text-base font-semibold text-white shadow-sm shadow-mint-700/20 transition hover:from-mint-700 hover:to-mint-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
                 >
-                  <CameraIcon className="h-4 w-4" />
-                  사진 촬영
+                  <CameraIcon className="h-5 w-5 shrink-0" />
+                  사진 찍기
                 </button>
                 <button
                   type="button"
                   onClick={() => albumInputRef.current?.click()}
                   disabled={imageAnalyzing}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-bold text-ink-800 shadow-sm ring-1 ring-mint-300 transition hover:bg-mint-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-none"
+                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-base font-semibold text-mint-700 shadow-sm ring-2 ring-mint-400 transition hover:bg-mint-50 hover:text-ink-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
                 >
-                  <PhotoIcon className="h-4 w-4" />
-                  앨범 선택
+                  <PhotoIcon className="h-5 w-5 shrink-0" />
+                  사진 올리기
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-sm font-bold text-ink-800">
               <SparklesIcon className="h-4 w-4 text-mint-600" />
               추천 병명
