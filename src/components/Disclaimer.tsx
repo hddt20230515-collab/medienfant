@@ -9,7 +9,7 @@ interface DisclaimerProps {
 /** 화면 하단에 항상 표시되는 의학적 면책 안내 */
 export default function Disclaimer({ text }: DisclaimerProps) {
   return (
-    <footer className="mt-4 border-t border-slate-200 bg-white/70">
+    <footer className="mt-4 border-t border-mint-200 bg-white/70">
       <div className="mx-auto max-w-3xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
         <div className="flex items-start gap-3 rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-amber-950">
           <AlertTriangleIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />

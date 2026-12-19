@@ -33,15 +33,15 @@ export default function ImageAnalysisCard({
     <section
       aria-label="사진 분석 결과"
       aria-live="polite"
-      className="animate-fade-up rounded-3xl border border-teal-200 bg-white p-5 shadow-sm sm:p-6"
+      className="animate-fade-up rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
           <ImageIcon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-teal-600">사진으로 찾기</p>
-          <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-slate-900">
+          <p className="text-[11px] font-bold text-mint-600">사진으로 찾기</p>
+          <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-ink-900">
             {status === "analyzing"
               ? "사진을 분석하고 있어요"
               : status === "error"
@@ -52,7 +52,7 @@ export default function ImageAnalysisCard({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 transition hover:border-teal-300 hover:text-teal-800 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-mint-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-700 transition hover:border-mint-300 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
         >
           <RefreshIcon className="h-3.5 w-3.5" />
           다른 사진
@@ -60,7 +60,7 @@ export default function ImageAnalysisCard({
       </div>
 
       {previewUrl ? (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+        <div className="mt-4 overflow-hidden rounded-2xl border border-mint-200 bg-mint-50">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
@@ -72,12 +72,12 @@ export default function ImageAnalysisCard({
 
       {status === "analyzing" ? (
         <div className="mt-4 space-y-2.5" aria-busy="true">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-800/70">
             사진 속 외상·피부·증상 부위를 살펴보고 있어요. 보통 몇 초 안에 끝나요…
           </p>
-          <div className="h-16 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-16 animate-pulse rounded-2xl bg-teal-50" />
-          <div className="h-16 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-16 animate-pulse rounded-2xl bg-mint-50" />
+          <div className="h-16 animate-pulse rounded-2xl bg-mint-100" />
+          <div className="h-16 animate-pulse rounded-2xl bg-mint-50" />
         </div>
       ) : null}
 
@@ -106,13 +106,13 @@ export default function ImageAnalysisCard({
       {status === "done" && analysis ? (
         <div className="mt-4">
           {analysis.observation ? (
-            <div className="rounded-2xl bg-sky-50/70 p-3.5 ring-1 ring-sky-100">
-              <p className="text-[11px] font-bold text-sky-700">사진 소견</p>
+            <div className="rounded-2xl bg-mint-50 p-3.5 ring-1 ring-mint-200">
+              <p className="text-[11px] font-bold text-ink-700">사진 소견</p>
               <p className="mt-1 text-sm leading-relaxed text-slate-700">{analysis.observation}</p>
             </div>
           ) : null}
 
-          <p className="mt-4 text-[13px] font-bold text-slate-700">
+          <p className="mt-4 text-[13px] font-bold text-ink-800">
             가능성이 있는 후보 {analysis.candidates.length}개 — 하나를 누르면 전체 해설·병원·의료진 결과로 이어져요.
           </p>
 
@@ -122,15 +122,15 @@ export default function ImageAnalysisCard({
                 <button
                   type="button"
                   onClick={() => onSelectCandidate(candidate.koreanName)}
-                  className="group w-full rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-teal-400 hover:bg-teal-50/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                  className="group w-full rounded-2xl border border-mint-200 bg-mint-50/60 p-4 text-left transition hover:border-mint-400 hover:bg-mint-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-600 text-[11px] font-extrabold text-white">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-[11px] font-extrabold text-white">
                       {index + 1}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-[15px] font-extrabold text-slate-900 group-hover:text-teal-900">
+                        <span className="text-[15px] font-extrabold text-ink-900 group-hover:text-ink-700">
                           {candidate.koreanName}
                         </span>
                         <span className="font-mono text-[11px] font-semibold text-slate-500">
@@ -149,13 +149,13 @@ export default function ImageAnalysisCard({
                           </span>
                         ) : null}
                         {candidate.recommendedDepartment ? (
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-teal-700 ring-1 ring-teal-200">
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200">
                             추천 진료과 · {candidate.recommendedDepartment}
                           </span>
                         ) : null}
                       </span>
                     </span>
-                    <ChevronRightIcon className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-600" />
+                    <ChevronRightIcon className="mt-1 h-4 w-4 shrink-0 text-ink-700/40 transition group-hover:translate-x-0.5 group-hover:text-mint-600" />
                   </div>
                 </button>
               </li>

@@ -2,29 +2,29 @@
 export default function ResultSkeleton({ query }: { query: string }) {
   return (
     <div className="space-y-5" aria-busy="true">
-      <p className="text-center text-sm text-slate-600">
-        <span className="font-bold text-teal-700">&apos;{query}&apos;</span> 정보를
+      <p className="text-center text-sm text-ink-800/70">
+        <span className="font-bold text-mint-600">&apos;{query}&apos;</span> 정보를
         찾고 있어요…
       </p>
 
-      <div className="h-52 animate-pulse rounded-3xl bg-gradient-to-br from-sky-100 via-teal-100 to-teal-50" />
+      <div className="h-52 animate-pulse rounded-3xl bg-gradient-to-br from-mint-100 via-mint-50 to-mint-100" />
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="h-5 w-2/3 animate-pulse rounded-lg bg-slate-200" />
+      <div className="rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5">
+        <div className="h-5 w-2/3 animate-pulse rounded-lg bg-mint-100" />
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-2xl bg-mint-50" />
+          <div className="h-24 animate-pulse rounded-2xl bg-mint-50" />
         </div>
       </div>
 
-      <div className="rounded-3xl border border-slate-200 bg-white p-5">
-        <div className="h-5 w-1/2 animate-pulse rounded-lg bg-slate-200" />
+      <div className="rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5">
+        <div className="h-5 w-1/2 animate-pulse rounded-lg bg-mint-100" />
         <div className="mt-4 space-y-2.5">
-          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-          <div className="h-4 w-11/12 animate-pulse rounded bg-slate-100" />
-          <div className="h-4 w-4/5 animate-pulse rounded bg-slate-100" />
-          <div className="mt-4 h-32 animate-pulse rounded-2xl bg-teal-50" />
-          <div className="h-32 animate-pulse rounded-2xl bg-indigo-50" />
+          <div className="h-4 w-full animate-pulse rounded bg-mint-50" />
+          <div className="h-4 w-11/12 animate-pulse rounded bg-mint-50" />
+          <div className="h-4 w-4/5 animate-pulse rounded bg-mint-50" />
+          <div className="mt-4 h-32 animate-pulse rounded-2xl bg-mint-100" />
+          <div className="h-32 animate-pulse rounded-2xl bg-mint-50" />
         </div>
       </div>
     </div>

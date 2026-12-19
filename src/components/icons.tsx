@@ -228,22 +228,3 @@ export function ChevronRightIcon(props: IconProps) {
     </IconBase>
   );
 }
-
-export function LogoIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" {...props}>
-      <defs>
-        <linearGradient id="medimap-logo-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#0ea5e9" />
-          <stop offset="1" stopColor="#14b8a6" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#medimap-logo-gradient)" />
-      <path
-        d="M32 11c-9.6 0-17.2 7.5-17.2 16.8 0 12.4 15.4 23 16.2 23.6a1.6 1.6 0 0 0 2 0c.8-.6 16.2-11.2 16.2-23.6C49.2 18.5 41.6 11 32 11Z"
-        fill="#fff"
-      />
-      <path d="M29 20.5h6V27h6.5v6H35v6.5h-6V33h-6.5v-6H29v-6.5Z" fill="#0d9488" />
-    </svg>
-  );
-}

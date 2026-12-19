@@ -9,7 +9,6 @@ import CopyButton from "./CopyButton";
 import HospitalFinder from "./HospitalFinder";
 import SpeakButton from "./SpeakButton";
 import {
-  ArrowRightIcon,
   BookOpenIcon,
   CheckIcon,
   ExternalIcon,
@@ -30,8 +29,14 @@ const HERO_BUTTON =
 const STEP_BADGE =
   "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white";
 
+const CARD =
+  "rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5 sm:p-6";
+
+const PRIMARY_LINK =
+  "inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
+
 const SMALL_LINK =
-  "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2";
+  "inline-flex items-center gap-1 rounded-xl border border-mint-200 bg-white px-3 py-1.5 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 hover:text-ink-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2";
 
 function SectionHeading({
   icon,
@@ -44,22 +49,22 @@ function SectionHeading({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
         {icon}
       </span>
       <div className="min-w-0">
-        <h2 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+        <h2 className="text-lg font-extrabold tracking-tight text-ink-900 sm:text-xl">
           {title}
         </h2>
         {desc ? (
-          <p className="mt-1 text-[13px] leading-relaxed text-slate-500">{desc}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink-800/70">{desc}</p>
         ) : null}
       </div>
     </div>
   );
 }
 
-/** 이미지 영문 제목에서 용어 해설(wordBreakdown)과 연결되는 단어를 찾아 한국어 안내로 만든다. */
+/** 이미지 영문 제목에서 용어 풀이(wordBreakdown)와 연결되는 단어를 찾아 한국어 안내로 만든다. */
 function buildImageKoreanHint(title: string, wordBreakdown: WordPart[]): string {
   const lowerTitle = title.toLowerCase();
   const hits: string[] = [];
@@ -85,25 +90,250 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
-      {/* ── 1. 표준 영문 의학용어 & 약어 ─────────────────────────── */}
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-teal-600 to-teal-500 text-white shadow-lg shadow-teal-900/10">
-        <div className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-inset ring-white/25">
+      {/* ── 1. 쉬운 한국어 해설 (① 쉬운 요약 + ② 진료 전 체크포인트·질문) ── */}
+      <section
+        className="overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
+        aria-label="쉬운 한국어 해설"
+      >
+        <div className="border-b border-mint-100 bg-gradient-to-r from-mint-100 via-mint-50 to-white px-5 py-4 sm:px-6">
+          <SectionHeading
+            icon={<BookOpenIcon className="h-5 w-5" />}
+            title="쉬운 한국어 해설"
+            desc="① 한눈에 보는 쉬운 요약 → ② 진료 전 핵심 체크포인트 & 의사에게 물어볼 질문 리스트 순서로 읽어 보세요."
+          />
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-mint-500 px-2.5 py-1 text-white shadow-sm shadow-mint-500/20">
               <SparklesIcon className="h-3.5 w-3.5" />
               {isExample ? "예시 결과" : "AI 검색 결과"}
             </span>
             {result.meta.cached ? (
-              <span className="rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-inset ring-white/25">
+              <span className="rounded-full bg-white px-2.5 py-1 text-ink-700 ring-1 ring-inset ring-mint-200">
                 캐시에서 불러옴
               </span>
             ) : null}
-            <span className="ml-auto font-medium text-sky-100/90">
+            <span className="ml-auto font-medium text-ink-700/70">
               검색어 · {result.query}
             </span>
           </div>
+        </div>
 
-          <p className="mt-4 text-sm font-semibold text-sky-100">
+        <div className="space-y-4 p-5 sm:p-6">
+          {/* ① 한눈에 보는 쉬운 요약 */}
+          <div className="rounded-2xl bg-gradient-to-br from-mint-50 to-mint-100 p-4 ring-1 ring-mint-200 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`${STEP_BADGE} bg-ink-700`}>1</span>
+              <h3 className="text-base font-extrabold text-ink-900">
+                한눈에 보는 쉬운 요약
+              </h3>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200">
+                {result.koreanName} · 환자·보호자용
+              </span>
+            </div>
+
+            {result.summary.body ? (
+              <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-700">
+                {result.summary.body}
+              </p>
+            ) : null}
+
+            {result.summary.points.length > 0 ? (
+              <ul className="mt-4 grid gap-2">
+                {result.summary.points.map((point, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 rounded-xl bg-white/85 px-3 py-2.5 text-sm leading-relaxed text-slate-700 ring-1 ring-mint-200"
+                  >
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          {/* ② 진료 전 핵심 체크포인트 & 의사에게 물어볼 질문 리스트 */}
+          <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`${STEP_BADGE} bg-ink-700`}>2</span>
+              <h3 className="text-base font-extrabold text-ink-900">
+                진료 전 핵심 체크포인트 &amp; 의사에게 물어볼 질문 리스트
+              </h3>
+              <span className="rounded-full bg-mint-50 px-2 py-0.5 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200">
+                <ListChecksIcon className="mr-0.5 inline h-3 w-3" />
+                질문 리스트 포함
+              </span>
+            </div>
+
+            {result.checklist.length > 0 ? (
+              <div className="mt-3">
+                <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-ink-800">
+                  <CheckIcon className="h-4 w-4 text-mint-600" />
+                  진료 전 핵심 체크포인트
+                </h4>
+                <ul className="mt-2 space-y-2">
+                  {result.checklist.map((item, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700"
+                    >
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-mint-500 text-white">
+                        <CheckIcon className="h-3.5 w-3.5" />
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {result.questions.length > 0 ? (
+              <div className="mt-5">
+                <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-ink-800">
+                  <MessageIcon className="h-4 w-4 text-ink-700" />
+                  의사에게 물어볼 질문 리스트
+                </h4>
+                <ol className="mt-2.5 space-y-2">
+                  {result.questions.map((question, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl bg-mint-50 p-3 ring-1 ring-mint-200"
+                    >
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-700 text-[11px] font-extrabold text-white">
+                        {index + 1}
+                      </span>
+                      <span className="text-sm leading-relaxed text-slate-700">
+                        {question}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
+      <section className={CARD}>
+        <SectionHeading
+          icon={<LocationIcon className="h-5 w-5" />}
+          title="진료받을 곳"
+          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
+        />
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-ink-700/70">추천 진료과</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-ink-700 to-mint-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm shadow-ink-700/15">
+            <HospitalIcon className="h-4 w-4" />
+            {result.recommendedDepartment}
+          </span>
+        </div>
+
+        <HospitalFinder
+          department={result.recommendedDepartment}
+          koreanName={result.koreanName}
+          links={result.departmentLinks}
+        />
+      </section>
+
+      {/* ── 3. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
+      <section className={CARD}>
+        <SectionHeading
+          icon={<HospitalIcon className="h-5 w-5" />}
+          title={"국내 주요 의료진 Top 5 : '명의'"}
+          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
+        />
+
+        {result.topDoctors.length > 0 ? (
+          <ol className="mt-4 space-y-3">
+            {result.topDoctors.map((doctor, index) => {
+              const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
+              return (
+                <li
+                  key={`${doctor.name}-${doctor.hospital}-${index}`}
+                  className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-xs font-extrabold text-white shadow-sm">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <h3 className="text-base font-extrabold text-ink-900">{doctor.name}</h3>
+                        <span className="text-xs font-bold text-ink-700">{doctor.hospital}</span>
+                        {doctor.department ? (
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink-700/80 ring-1 ring-mint-200">
+                            {doctor.department}
+                          </span>
+                        ) : null}
+                      </div>
+                      {doctor.specialty ? (
+                        <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
+                          <span className="font-bold text-ink-700/60">전문분야 · </span>
+                          {doctor.specialty}
+                        </p>
+                      ) : null}
+                      {doctor.reason ? (
+                        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                          {doctor.reason}
+                        </p>
+                      ) : null}
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <a
+                          href={buildNaverSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 네이버 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <GlobeIcon className="h-3.5 w-3.5 text-mint-600" />
+                          네이버에서 검색
+                        </a>
+                        <a
+                          href={buildGoogleSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 구글 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <ExternalIcon className="h-3.5 w-3.5 text-ink-500" />
+                          구글에서 검색
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-mint-50 p-4 text-sm leading-relaxed text-ink-800/70">
+            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
+            {result.recommendedDepartment}) 병원을 찾아보세요.
+          </p>
+        )}
+
+        <p className="mt-3 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
+          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+          {TOP_DOCTORS_DISCLAIMER}
+        </p>
+      </section>
+
+      {/* ── 4. 영문 의학용어 카드 (표준 영문명·약어·발음·복사·듣기) ────── */}
+      <section
+        className="overflow-hidden rounded-3xl bg-gradient-to-br from-ink-700 via-mint-600 to-mint-400 text-white shadow-lg shadow-ink-700/20"
+        aria-label="영문 의학용어 카드"
+      >
+        <div className="p-5 sm:p-7">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 ring-1 ring-inset ring-white/25">
+              <SparklesIcon className="h-3.5 w-3.5" />
+              영문 의학용어 카드
+            </span>
+          </div>
+
+          <p className="mt-4 text-sm font-semibold text-mint-100">
             {result.koreanName}
           </p>
           <h2 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight text-balance sm:text-4xl">
@@ -117,12 +347,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
               </span>
             ) : null}
             {result.abbreviationPronunciation ? (
-              <span className="text-xs text-sky-100">
+              <span className="text-xs text-mint-100">
                 약어 발음 [ {result.abbreviationPronunciation} ]
               </span>
             ) : null}
             {result.ipa ? (
-              <span className="font-mono text-xs text-sky-100/90">{result.ipa}</span>
+              <span className="font-mono text-xs text-mint-100/90">{result.ipa}</span>
             ) : null}
           </div>
 
@@ -134,7 +364,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
           <div className="mt-5 rounded-2xl bg-white/10 p-3.5 ring-1 ring-inset ring-white/15 sm:p-4">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold text-sky-100">
+              <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[11px] font-bold text-mint-100">
                 한국어 발음
               </span>
               <span className="text-base font-bold sm:text-lg">
@@ -162,31 +392,8 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </div>
       </section>
 
-      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <SectionHeading
-          icon={<LocationIcon className="h-5 w-5" />}
-          title="진료받을 곳"
-          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
-        />
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-500">추천 진료과</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm">
-            <HospitalIcon className="h-4 w-4" />
-            {result.recommendedDepartment}
-          </span>
-        </div>
-
-        <HospitalFinder
-          department={result.recommendedDepartment}
-          koreanName={result.koreanName}
-          links={result.departmentLinks}
-        />
-      </section>
-
-      {/* ── 3. 이미지 · 의학 다이어그램 ──────────────────────────── */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      {/* ── 5. 이미지 · 의학 다이어그램 ──────────────────────────── */}
+      <section className={CARD}>
         <SectionHeading
           icon={<ImageIcon className="h-5 w-5" />}
           title="이미지 · 의학 다이어그램"
@@ -196,10 +403,10 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         {result.images.length > 0 ? (
           <div className="mt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <h3 className="text-sm font-extrabold text-slate-800">
+              <h3 className="text-sm font-extrabold text-ink-900">
                 Wikimedia Commons 참고 이미지
               </h3>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-ink-700/50">
                 무료 라이선스 · 출처와 라이선스를 확인하세요
               </span>
             </div>
@@ -213,7 +420,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 transition hover:border-teal-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-mint-200 bg-mint-50/50 transition hover:border-mint-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                   >
                     <span className="flex h-32 items-center justify-center overflow-hidden bg-white sm:h-36">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -226,13 +433,13 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                       />
                     </span>
                     <span className="flex flex-1 flex-col gap-1 p-3">
-                      <span className="line-clamp-2 break-words text-xs font-bold leading-snug text-slate-800 group-hover:text-teal-800">
+                      <span className="line-clamp-2 break-words text-xs font-bold leading-snug text-ink-900 group-hover:text-ink-700">
                         {image.title}
                       </span>
                       <span className="text-[11px] leading-relaxed text-slate-500">
                         {hint ? `용어 풀이 · ${hint}` : `'${result.koreanName}' 관련 참고 이미지`}
                       </span>
-                      <span className="mt-auto flex items-center gap-1 pt-1 text-[11px] font-semibold text-teal-700">
+                      <span className="mt-auto flex items-center gap-1 pt-1 text-[11px] font-semibold text-ink-700">
                         원본 · 출처 보기
                         <ExternalIcon className="h-3 w-3" />
                         {image.license ? (
@@ -254,15 +461,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             href={result.links.googleImages}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-teal-300 hover:bg-teal-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            className="group flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/60 p-4 transition hover:border-mint-300 hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-sky-600 ring-1 ring-slate-200">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-ink-700 ring-1 ring-mint-200">
               <ImageIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-sm font-extrabold text-slate-900 group-hover:text-teal-800">
+              <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
                 Google 이미지 검색
-                <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
+                <ExternalIcon className="h-3.5 w-3.5 text-ink-700/40" />
               </span>
               <span className="mt-1 block break-words text-xs leading-relaxed text-slate-500">
                 검색어 · {result.links.googleImagesQuery}
@@ -277,15 +484,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             href={result.links.wikimediaCommons}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-teal-300 hover:bg-teal-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            className="group flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/60 p-4 transition hover:border-mint-300 hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-teal-600 ring-1 ring-slate-200">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-mint-600 ring-1 ring-mint-200">
               <GlobeIcon className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-sm font-extrabold text-slate-900 group-hover:text-teal-800">
+              <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
                 Wikimedia Commons
-                <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
+                <ExternalIcon className="h-3.5 w-3.5 text-ink-700/40" />
               </span>
               <span className="mt-1 block break-words text-xs leading-relaxed text-slate-500">
                 검색어 · {result.links.wikimediaCommonsQuery}
@@ -303,227 +510,8 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 4. 쉬운 한국어 3단 해설 ──────────────────────────────── */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <SectionHeading
-          icon={<BookOpenIcon className="h-5 w-5" />}
-          title="쉬운 한국어 3단 해설"
-          desc="① 쉬운 요약 → ② 의학용어 분해 → ③ 진료 전 체크포인트 순서로 읽어 보세요."
-        />
-
-        <div className="mt-5 space-y-4">
-          {/* ① 한눈에 보는 쉬운 요약 */}
-          <div className="rounded-2xl bg-sky-50/70 p-4 ring-1 ring-sky-100 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${STEP_BADGE} bg-sky-600`}>1</span>
-              <h3 className="text-base font-extrabold text-slate-900">
-                한눈에 보는 쉬운 요약
-              </h3>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-sky-700 ring-1 ring-sky-200">
-                환자 · 보호자용
-              </span>
-            </div>
-
-            {result.summary.body ? (
-              <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-slate-700">
-                {result.summary.body}
-              </p>
-            ) : null}
-
-            {result.summary.points.length > 0 ? (
-              <ul className="mt-4 grid gap-2">
-                {result.summary.points.map((point, index) => (
-                  <li
-                    key={index}
-                    className="flex items-start gap-2.5 rounded-xl bg-white/80 px-3 py-2.5 text-sm leading-relaxed text-slate-700 ring-1 ring-sky-100"
-                  >
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-
-          {/* ② 의학용어 쪼개서 보기 */}
-          <div className="rounded-2xl bg-teal-50/60 p-4 ring-1 ring-teal-100 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${STEP_BADGE} bg-teal-600`}>2</span>
-              <h3 className="text-base font-extrabold text-slate-900">
-                의학용어 쪼개서 보기
-              </h3>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-teal-700 ring-1 ring-teal-200">
-                어원 · 단어별 풀이
-              </span>
-            </div>
-
-            {result.wordBreakdown.length > 0 ? (
-              <ul className="mt-3 space-y-2.5">
-                {result.wordBreakdown.map((part, index) => (
-                  <li
-                    key={index}
-                    className="rounded-xl bg-white p-3.5 ring-1 ring-teal-100"
-                  >
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="break-all font-mono text-[15px] font-bold text-teal-700">
-                        {part.term}
-                      </span>
-                      <ArrowRightIcon className="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-teal-400" />
-                      <span className="text-sm font-bold text-slate-800">
-                        {part.meaning}
-                      </span>
-                    </div>
-                    {part.note ? (
-                      <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">
-                        {part.note}
-                      </p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-slate-500">단어 풀이 정보가 없어요.</p>
-            )}
-          </div>
-
-          {/* ③ 병원 진료 전 핵심 체크포인트 */}
-          <div className="rounded-2xl bg-indigo-50/60 p-4 ring-1 ring-indigo-100 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`${STEP_BADGE} bg-indigo-600`}>3</span>
-              <h3 className="text-base font-extrabold text-slate-900">
-                병원 진료 전 핵심 체크포인트
-              </h3>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-indigo-700 ring-1 ring-indigo-200">
-                <ListChecksIcon className="mr-0.5 inline h-3 w-3" />
-                질문 리스트 포함
-              </span>
-            </div>
-
-            {result.checklist.length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {result.checklist.map((item, index) => (
-                  <li key={index} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-700">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-indigo-600 text-white">
-                      <CheckIcon className="h-3.5 w-3.5" />
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            {result.questions.length > 0 ? (
-              <div className="mt-5">
-                <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-indigo-900">
-                  <MessageIcon className="h-4 w-4" />
-                  의사에게 물어볼 질문 리스트
-                </h4>
-                <ol className="mt-2.5 space-y-2">
-                  {result.questions.map((question, index) => (
-                    <li
-                      key={index}
-                      className="flex items-start gap-2.5 rounded-xl bg-white p-3 ring-1 ring-indigo-100"
-                    >
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[11px] font-extrabold text-white">
-                        {index + 1}
-                      </span>
-                      <span className="text-sm leading-relaxed text-slate-700">
-                        {question}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. 참고용 국내 주요 의료진 Top 5 ─────────────────────── */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <SectionHeading
-          icon={<HospitalIcon className="h-5 w-5" />}
-          title="참고용 국내 주요 의료진 Top 5"
-          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
-        />
-
-        {result.topDoctors.length > 0 ? (
-          <ol className="mt-4 space-y-3">
-            {result.topDoctors.map((doctor, index) => {
-              const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
-              return (
-                <li
-                  key={`${doctor.name}-${doctor.hospital}-${index}`}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-extrabold text-white">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <h3 className="text-base font-extrabold text-slate-900">{doctor.name}</h3>
-                        <span className="text-xs font-bold text-teal-700">{doctor.hospital}</span>
-                        {doctor.department ? (
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
-                            {doctor.department}
-                          </span>
-                        ) : null}
-                      </div>
-                      {doctor.specialty ? (
-                        <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
-                          <span className="font-bold text-slate-500">전문분야 · </span>
-                          {doctor.specialty}
-                        </p>
-                      ) : null}
-                      {doctor.reason ? (
-                        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                          {doctor.reason}
-                        </p>
-                      ) : null}
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        <a
-                          href={buildNaverSearchUrl(searchQuery)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} 네이버 검색`}
-                          className={SMALL_LINK}
-                        >
-                          <GlobeIcon className="h-3.5 w-3.5 text-emerald-600" />
-                          네이버에서 검색
-                        </a>
-                        <a
-                          href={buildGoogleSearchUrl(searchQuery)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} 구글 검색`}
-                          className={SMALL_LINK}
-                        >
-                          <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
-                          구글에서 검색
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-500">
-            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
-            {result.recommendedDepartment}) 병원을 찾아보세요.
-          </p>
-        )}
-
-        <p className="mt-3 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
-          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-          {TOP_DOCTORS_DISCLAIMER}
-        </p>
-      </section>
-
       {/* ── 6. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section className={CARD}>
         <SectionHeading
           icon={<ShieldIcon className="h-5 w-5" />}
           title="믿을 수 있는 영문 의료 사이트"
@@ -534,13 +522,13 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           {result.sources.map((source) => (
             <div
               key={source.id}
-              className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
+              className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <h3 className="text-base font-extrabold text-slate-900">
+                <h3 className="text-base font-extrabold text-ink-900">
                   {source.name}
                 </h3>
-                <span className="text-xs font-bold text-teal-700">{source.nameKo}</span>
+                <span className="text-xs font-bold text-ink-700">{source.nameKo}</span>
                 <span className="w-full text-[11px] text-slate-500 sm:ml-auto sm:w-auto">
                   {source.org}
                 </span>
@@ -553,7 +541,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                  className={PRIMARY_LINK}
                 >
                   <ExternalIcon className="h-3.5 w-3.5" />
                   {source.isSearchFallback ? "사이트에서 찾기" : "원문 보기"}
@@ -564,7 +552,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                     href={source.translateUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-teal-800 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-mint-200 bg-white px-3.5 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
                   >
                     <GlobeIcon className="h-3.5 w-3.5" />
                     구글 번역으로 보기
@@ -576,7 +564,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                     href={source.searchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-1 py-1 text-[11px] font-semibold text-slate-500 underline decoration-slate-300 underline-offset-2 transition hover:text-teal-700"
+                    className="inline-flex items-center gap-1 px-1 py-1 text-[11px] font-semibold text-slate-500 underline decoration-slate-300 underline-offset-2 transition hover:text-ink-700"
                   >
                     이 사이트에서 더 찾기
                     <ExternalIcon className="h-3 w-3" />

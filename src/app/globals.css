@@ -6,6 +6,22 @@
     "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
+  /* 메디앙팡 브랜드 팔레트 — 부드러운 민트 + 딥 틸/네이비 */
+  --color-mint-50: #f0fdfa;
+  --color-mint-100: #ecfefa;
+  --color-mint-200: #c9f5ee;
+  --color-mint-300: #8beadd;
+  --color-mint-400: #2dd4bf;
+  --color-mint-500: #14b8a6;
+  --color-mint-600: #0d9488;
+  --color-mint-700: #0f766e;
+
+  --color-ink-500: #17697b;
+  --color-ink-600: #14606f;
+  --color-ink-700: #0f4c5c;
+  --color-ink-800: #134e4a;
+  --color-ink-900: #0b3a45;
+
   --animate-fade-up: fade-up 0.35s ease-out both;
 
   @keyframes fade-up {
@@ -27,6 +43,12 @@
   }
 
   body {
+    /* 아이를 둔 부모가 편안함과 신뢰감을 느끼는 부드러운 민트 배경 */
+    background-color: #f0fdfa;
+    background-image:
+      radial-gradient(1100px 480px at 50% -180px, rgba(45, 212, 191, 0.2), transparent 70%),
+      radial-gradient(760px 420px at 100% 0%, rgba(15, 76, 92, 0.07), transparent 72%);
+    background-attachment: fixed;
     /* 한국어 줄바꿈을 단어 단위로 자연스럽게 */
     word-break: keep-all;
     overflow-wrap: anywhere;
@@ -35,6 +57,7 @@
 
   ::selection {
     background-color: #99f6e4;
+    color: #0b3a45;
   }
 
   /* iOS 사파리에서 search input 기본 모양 제거 */

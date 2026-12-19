@@ -16,7 +16,6 @@ import ResultSkeleton from "./Skeleton";
 import {
   AlertTriangleIcon,
   CameraIcon,
-  LogoIcon,
   PhotoIcon,
   RefreshIcon,
   SearchIcon,
@@ -63,7 +62,7 @@ function ErrorCard({
   return (
     <div
       role="alert"
-      className="animate-fade-up rounded-3xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6"
+      className="animate-fade-up rounded-3xl border border-rose-200 bg-white p-5 shadow-sm shadow-ink-700/5 sm:p-6"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100">
@@ -77,7 +76,7 @@ function ErrorCard({
                 ? "입력을 확인해 주세요"
                 : "검색하지 못했어요"}
           </p>
-          <h2 className="mt-0.5 text-base font-extrabold text-slate-900 sm:text-lg">
+          <h2 className="mt-0.5 text-base font-extrabold text-ink-900 sm:text-lg">
             {heading}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">{error.message}</p>
@@ -111,13 +110,13 @@ function ErrorCard({
 
           {suggestions.length > 0 ? (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-slate-500">이런 병명은 어때요?</span>
+              <span className="text-xs font-bold text-ink-700/60">이런 병명은 어때요?</span>
               {suggestions.map((suggestion) => (
                 <button
                   key={suggestion}
                   type="button"
                   onClick={() => onSuggestion(suggestion)}
-                  className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800 transition hover:bg-teal-100 active:scale-95"
+                  className="rounded-full border border-mint-200 bg-mint-50 px-3 py-1.5 text-xs font-bold text-ink-700 transition hover:border-mint-300 hover:bg-mint-100 active:scale-95"
                 >
                   {suggestion}
                 </button>
@@ -130,7 +129,7 @@ function ErrorCard({
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-95"
               >
                 <RefreshIcon className="h-3.5 w-3.5" />
                 다시 시도
@@ -139,7 +138,7 @@ function ErrorCard({
             <button
               type="button"
               onClick={onShowExample}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:border-teal-300 hover:text-teal-800 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-mint-200 bg-white px-3.5 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 hover:text-ink-900 active:scale-95"
             >
               예시 결과 보기
             </button>
@@ -214,8 +213,10 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
         return;
       }
 
-      // 새 병명 검색을 시작하면 이전 사진 분석 카드는 닫는다.
+      // 텍스트 병명 검색을 시작하면 이전 사진 분석 결과(setImageAnalysis(null))를 지우고
+      // 사진 분석 카드를 닫아, 텍스트 검색 결과만 화면에 표시되게 한다.
       resetImageAnalysis();
+      setImageAnalysis(null);
 
       abortRef.current?.abort();
       const controller = new AbortController();
@@ -277,6 +278,16 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
   );
 
   const handleImageFile = useCallback(async (file: File) => {
+    // 사진 분석을 시작하면 진행 중인 텍스트 검색을 멈추고, 이전 병명 검색 결과·에러를 지워
+    // 사진 분석 결과(후보 리스트)만 화면에 표시되게 한다.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    requestSeq.current += 1;
+    setLoading(false);
+    setPendingQuery("");
+    setResult(null);
+    setError(null);
+
     imageAbortRef.current?.abort();
     const controller = new AbortController();
     imageAbortRef.current = controller;
@@ -375,18 +386,25 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
   return (
     <div className="flex min-h-dvh flex-col">
       {/* ── 헤더 ─────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70">
+      <header className="sticky top-0 z-20 border-b border-mint-200/70 bg-white/85 backdrop-blur supports-[backdrop-filter]:bg-white/70">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <LogoIcon className="h-10 w-10 shrink-0 rounded-xl shadow-sm" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-mint-200">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="메디앙팡 로고"
+              className="h-full w-full scale-[1.5] object-cover"
+            />
+          </span>
           <div className="min-w-0">
-            <p className="text-base font-extrabold leading-tight tracking-tight text-slate-900">
-              메디앙팡 <span className="text-teal-600">MediEnfant</span>
+            <p className="text-base font-extrabold leading-tight tracking-tight text-ink-900">
+              메디앙팡 <span className="text-mint-600">MediEnfant</span>
             </p>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-[11px] text-ink-700/60">
               병명·사진으로 영문 의학용어 · 쉬운 해설 · 병원 찾기
             </p>
           </div>
-          <span className="ml-auto hidden shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700 ring-1 ring-teal-100 sm:inline">
+          <span className="ml-auto hidden shrink-0 rounded-full bg-mint-50 px-2.5 py-1 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200 sm:inline">
             참고용 건강 정보
           </span>
         </div>
@@ -395,11 +413,11 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5 sm:pt-7">
         {/* ── 검색 영역 ─────────────────────────────────────── */}
         <section aria-label="병명 검색">
-          <h1 className="text-xl font-extrabold leading-snug tracking-tight text-slate-900 text-balance sm:text-2xl">
+          <h1 className="text-xl font-extrabold leading-snug tracking-tight text-ink-900 text-balance sm:text-2xl">
             평소 쓰는 병명을,{" "}
-            <span className="text-teal-600">영문 의학용어와 쉬운 말</span>로
+            <span className="text-mint-600">쉬운 해설과 영문 의학용어</span>로
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-800/70">
             예: 돌발성 난청, 역류성 식도염, 대상포진처럼 익숙한 병명을 입력하거나, 증상 부위 사진을
             올려 보세요.
           </p>
@@ -409,7 +427,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
               병명 검색
             </label>
             <div className="relative flex items-center">
-              <SearchIcon className="pointer-events-none absolute left-4 h-5 w-5 text-slate-400" />
+              <SearchIcon className="pointer-events-none absolute left-4 h-5 w-5 text-mint-500/70" />
               <input
                 id="medimap-query"
                 ref={inputRef}
@@ -424,12 +442,12 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="병명을 입력하세요 (예: 이석증)"
-                className="h-14 w-full rounded-2xl border border-slate-300 bg-white pl-11 pr-28 text-base text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-100"
+                className="h-14 w-full rounded-2xl border border-mint-200 bg-white pl-11 pr-28 text-base text-ink-900 shadow-sm shadow-ink-700/5 outline-none transition placeholder:text-slate-400 focus:border-mint-500 focus:ring-4 focus:ring-mint-100"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="absolute right-1.5 inline-flex h-11 items-center gap-1 rounded-xl bg-teal-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2"
+                className="absolute right-1.5 inline-flex h-11 items-center gap-1 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 text-sm font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
               >
                 {loading ? "찾는 중…" : "검색"}
               </button>
@@ -437,11 +455,11 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
           </form>
 
           {/* ── 사진으로 찾기 (외상·증상 사진 업로드) ─────────── */}
-          <div className="mt-3 rounded-2xl border border-dashed border-teal-300 bg-teal-50/40 p-3">
+          <div className="mt-3 rounded-2xl border border-dashed border-mint-300 bg-mint-100/60 p-3">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-xs font-extrabold text-teal-900">사진으로 찾기</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                <p className="text-xs font-extrabold text-ink-800">사진으로 찾기</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-700/60">
                   상처·피부 발진 등 증상 부위 사진을 올리면 가능한 병명 후보를 찾아드려요.
                 </p>
               </div>
@@ -469,7 +487,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
                   disabled={imageAnalyzing}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-teal-800 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:flex-none"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-ink-700 shadow-sm ring-1 ring-mint-200 transition hover:bg-mint-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-none"
                 >
                   <CameraIcon className="h-4 w-4" />
                   사진 촬영
@@ -478,7 +496,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
                   type="button"
                   onClick={() => albumInputRef.current?.click()}
                   disabled={imageAnalyzing}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-teal-800 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:flex-none"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-ink-700 shadow-sm ring-1 ring-mint-200 transition hover:bg-mint-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-none"
                 >
                   <PhotoIcon className="h-4 w-4" />
                   앨범 선택
@@ -488,8 +506,8 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
-              <SparklesIcon className="h-3.5 w-3.5 text-teal-500" />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-700/60">
+              <SparklesIcon className="h-3.5 w-3.5 text-mint-500" />
               추천 병명
             </span>
             {popularQueries.map((query) => (
@@ -498,7 +516,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
                 type="button"
                 onClick={() => handleChip(query)}
                 disabled={loading}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                className="rounded-full border border-mint-200 bg-white px-3 py-1.5 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 hover:text-ink-900 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
               >
                 {query}
               </button>
