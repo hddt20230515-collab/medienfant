@@ -45,7 +45,7 @@ export default function ImageAnalysisCard({
               ? "사진을 분석하고 있어요"
               : status === "error"
                 ? "사진을 분석하지 못했어요"
-                : "사진에서 찾은 병명·증상 후보"}
+                : "진료 전 참고할 관찰 포인트 · 관련 가능 질환"}
           </h2>
         </div>
         <button
@@ -120,15 +120,16 @@ export default function ImageAnalysisCard({
                 가장 비슷한 항목을 눌러 상세 해설·병원을 확인하세요
               </p>
               <p className="mt-1 text-sm font-semibold leading-relaxed text-ink-800">
-                가능성이 있는 후보 {analysis.candidates.length}개예요. 항목을 탭하면 쉬운 해설, 추천 진료과,
-                주변 병원 결과로 바로 이어져요.
+                진료 전 참고할 관찰 포인트와 관련 가능 질환 {analysis.candidates.length}개예요.
+                항목을 탭하면 쉬운 해설, 추천 진료과, 주변 병원 결과로 바로 이어져요.
               </p>
             </div>
           </div>
 
           <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-amber-50 px-3 py-2.5 text-sm font-bold leading-relaxed text-amber-900 ring-1 ring-amber-200">
             <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            병명 후보 참고용이며, 정확한 진단은 의료진 진료를 받으세요.
+            진료 전 참고할 관찰 포인트 · 관련 가능 질환 참고용이며, 정확한 진단은 의료진 진료를
+            받으세요.
           </p>
 
           <ol className="mt-3 space-y-3">

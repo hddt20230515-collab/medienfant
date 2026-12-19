@@ -6,7 +6,7 @@ import { GeminiError, callGeminiForDisease } from "@/lib/gemini";
 import { fetchKakaoWebSnippets, fetchVerifiedEbsMyeongUiVideo } from "@/lib/kakao-web";
 import { verifySourceCards } from "@/lib/verify-sources";
 import { validateQuery } from "@/lib/validate";
-import type { ApiError, SearchApiResponse } from "@/lib/types";
+import type { AgeGroup, ApiError, SearchApiResponse } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,37 +31,58 @@ function errorResponse(error: ApiError, status: number): NextResponse<SearchApiR
   return jsonResponse({ ok: false, error }, status);
 }
 
-async function readQuery(request: NextRequest): Promise<unknown> {
+interface SearchInput {
+  query: unknown;
+  age: AgeGroup;
+}
+
+/** `age=pediatric` 일 때만 소아 맥락을 켜고, 그 밖의 값·미지정은 기존 general 동작을 유지한다. */
+function parseAgeGroup(raw: unknown): AgeGroup {
+  return typeof raw === "string" && raw.trim().toLowerCase() === "pediatric"
+    ? "pediatric"
+    : "general";
+}
+
+async function readQuery(request: NextRequest): Promise<SearchInput | null> {
   if (request.method === "POST") {
     try {
       const body = (await request.json()) as Record<string, unknown> | null;
-      return body?.query ?? body?.q ?? "";
+      return {
+        query: body?.query ?? body?.q ?? "",
+        age: parseAgeGroup(body?.age ?? body?.ageGroup),
+      };
     } catch {
       return null;
     }
   }
   const params = request.nextUrl.searchParams;
-  return params.get("q") ?? params.get("query") ?? "";
+  return {
+    query: params.get("q") ?? params.get("query") ?? "",
+    age: parseAgeGroup(params.get("age")),
+  };
 }
 
 async function handleSearch(request: NextRequest): Promise<NextResponse<SearchApiResponse>> {
-  const rawQuery = await readQuery(request);
+  const input = await readQuery(request);
 
-  if (rawQuery === null) {
+  if (input === null) {
     return errorResponse(
       { code: "INVALID_INPUT", message: "요청 본문이 올바른 JSON이 아니에요." },
       400,
     );
   }
 
-  const validation = validateQuery(rawQuery);
+  const validation = validateQuery(input.query);
   if (!validation.ok) {
     return errorResponse({ code: "INVALID_INPUT", message: validation.message }, 400);
   }
   const query = validation.value;
+  const age = input.age;
+  // 소아(pediatric) 결과는 general 캐시와 섞이지 않도록 캐시 키를 분리한다.
+  const cacheKey = age === "pediatric" ? `pediatric::${query}` : query;
 
   // 1) 인메모리 캐시
-  const cached = cacheGet(query);
+  const cached = cacheGet(cacheKey);
   if (cached) {
     return jsonResponse({ ok: true, result: cached }, 200, { "X-Cache": "HIT" });
   }
@@ -79,7 +100,7 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
 
   // 3) Gemini 호출
   try {
-    const { output, model } = await callGeminiForDisease(query, webSnippets);
+    const { output, model } = await callGeminiForDisease(query, webSnippets, age);
 
     if (!output.recognized) {
       return jsonResponse(
@@ -167,7 +188,7 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       },
     };
 
-    cacheSet(query, result);
+    cacheSet(cacheKey, result);
 
     return jsonResponse({ ok: true, result }, 200, { "X-Cache": "MISS" });
   } catch (error) {
@@ -193,12 +214,12 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
   }
 }
 
-/** GET /api/search?q=돌발성 난청 */
+/** GET /api/search?q=돌발성 난청  (선택: &age=pediatric — 없으면 general) */
 export async function GET(request: NextRequest): Promise<NextResponse<SearchApiResponse>> {
   return handleSearch(request);
 }
 
-/** POST /api/search  body: { "query": "돌발성 난청" } */
+/** POST /api/search  body: { "query": "돌발성 난청", "age": "pediatric" (선택) } */
 export async function POST(request: NextRequest): Promise<NextResponse<SearchApiResponse>> {
   return handleSearch(request);
 }

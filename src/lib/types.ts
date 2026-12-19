@@ -3,6 +3,13 @@
  */
 
 /**
+ * 검색 대상 연령대.
+ * - "general": 성인·전체 (기본, 기존 동작과 동일)
+ * - "pediatric": 영유아·어린이 (소아 월령·체중·탈수·호흡곤란·고열 등 소아 기준 강조)
+ */
+export type AgeGroup = "general" | "pediatric";
+
+/**
  * 해외 전문 자료 기관 ID.
  * 기존 5개 고정 사이트 구조를 벗어나 진료과별 의학협회·대학병원·FDA·PubMed까지
  * 유연하게 쓰도록 문자열 그대로 둔다. 실제 카탈로그는 sources.ts 의 SOURCE_DEFS 참고.

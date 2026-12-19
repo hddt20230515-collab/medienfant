@@ -1,5 +1,6 @@
 import { SOURCE_CATALOG_PROMPT, isSourceId } from "./sources";
 import type {
+  AgeGroup,
   ApiErrorCode,
   DietGuide,
   ImageCandidate,
@@ -561,9 +562,32 @@ async function requestGeminiJson(
   return { parsed, model };
 }
 
+/**
+ * 대상 연령이 영유아·어린이(pediatric)일 때 시스템 프롬프트 뒤에 붙이는 소아 강조 지침.
+ * general 이면 붙이지 않아 기존 동작을 그대로 유지한다.
+ */
+const PEDIATRIC_PROMPT_ADDENDUM = `
+
+[대상 연령 강조: 영유아·어린이(소아)]
+이번 검색은 보호자가 영유아·어린이의 증상이나 병명을 찾는 경우입니다. 아래를 반드시 반영하세요.
+- 소아는 월령·연령·체중에 따라 증상과 위험도가 크게 다릅니다. summary.body·summary.points·summary.symptoms에서 해당 월령·연령대(예: 생후 3개월 미만, 6개월~2세)와 체중 기준(예: 체중 1kg당 수분 섭취량)을 가능한 범위에서 함께 짚어 주세요.
+- summary.emergencyWarning에는 소아 응급 기준을 최우선으로 적으세요: 월령(특히 생후 3개월 미만의 38℃ 이상 고열), 고열의 체온 수치와 지속 시간, 탈수 증상(소변 감소·입술 건조·눈물 없음·축 처짐), 호흡곤란(숨이 빠름·갈비뼈 아래 들어감·쌕쌕거림·청색증), 경련·의식 저하, 반응이 둔하거나 잘 안 먹고 마시지 않는 경우 등 구체적인 항목을 포함하고, 소아청소년과 또는 가까운 응급실·119로 바로 가라고 안내하세요.
+- recommendedDepartment는 소아 증상이면 "소아청소년과"를 우선 지정하세요. 다만 눈·피부·외상 등 부위 진료가 분명한 경우에는 소아청소년과 또는 해당 진료과(예: 소아청소년과·피부과)를 안내하세요.
+- dietGuide(helpfulFoods·helpfulFruits·mealTips)는 아이가 먹기 쉬운 형태(작게 썬 조각, 묽은 미음 농도, 수분 보충, 소량 자주 먹기)와 소아 연령별 주의(돌 전 아기에게 꿀 금지, 질식 위험 있는 단단한 음식·견과류 주의, 알레르기 유발 음식 주의)를 반영하세요.
+- topDoctors는 소아청소년과 전문의 또는 소아 진료를 활발히 하는 대학병원 의료진을 우선하세요.
+`;
+
 /** 병명 검색용 유저 프롬프트. 웹 검색 스니펫이 있으면 [참고 웹 검색 결과]로 함께 넣는다. */
-export function buildDiseaseUserPrompt(query: string, webSnippets?: string): string {
-  const base = `병명: ${query}\n위 병명에 대해 규칙에 맞는 JSON만 출력하세요.`;
+export function buildDiseaseUserPrompt(
+  query: string,
+  webSnippets?: string,
+  ageGroup: AgeGroup = "general",
+): string {
+  const ageLine =
+    ageGroup === "pediatric"
+      ? "\n대상 연령: 영유아·어린이(소아) — 소아 월령·체중·탈수·호흡곤란·고열 등 소아 응급 기준과 아이가 먹기 쉬운 식단, 소아청소년과 우선 안내를 강조해 주세요."
+      : "";
+  const base = `병명: ${query}${ageLine}\n위 병명에 대해 규칙에 맞는 JSON만 출력하세요.`;
   const snippets = (webSnippets ?? "").trim();
   if (!snippets) return base;
 
@@ -574,13 +598,16 @@ export function buildDiseaseUserPrompt(query: string, webSnippets?: string): str
 export async function callGeminiForDisease(
   query: string,
   webSnippets?: string,
+  ageGroup: AgeGroup = "general",
 ): Promise<{ output: ModelOutput; model: string }> {
+  const systemInstruction =
+    ageGroup === "pediatric" ? `${SYSTEM_PROMPT}${PEDIATRIC_PROMPT_ADDENDUM}` : SYSTEM_PROMPT;
   return withGeminiRetry(async (timeoutMs) => {
     const { parsed, model } = await requestGeminiJson({
-      systemInstruction: SYSTEM_PROMPT,
+      systemInstruction,
       parts: [
         {
-          text: buildDiseaseUserPrompt(query, webSnippets),
+          text: buildDiseaseUserPrompt(query, webSnippets, ageGroup),
         },
       ],
       schema: RESPONSE_SCHEMA,

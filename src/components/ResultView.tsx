@@ -300,8 +300,36 @@ function FoodLine({
   );
 }
 
+/**
+ * 응급 신호 문장을 한눈에 체크할 수 있는 짧은 항목으로 나눈다.
+ * - 줄바꿈과 문장 부호(마침표·물음표·느낌표) 뒤 공백 기준으로 먼저 나누고
+ * - 공백으로 둘러싸인 가운데점(" · ")처럼 목록 구분자로 쓰인 경우에만 줄을 더 나눈다.
+ *   ("이명·먹먹함"이나 "38.5℃"처럼 단어·숫자 내부의 기호는 나누지 않는다.)
+ */
+function splitEmergencyItems(text: string): string[] {
+  const items: string[] = [];
+  const lines = text.replace(/\r\n/g, "\n").split(/\n+/);
+  for (const line of lines) {
+    const sentences = line
+      .split(/(?<=[.!?。])\s+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    for (const sentence of sentences) {
+      const parts = sentence
+        .split(/\s+[·•]\s+/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (parts.length > 1) items.push(...parts);
+      else items.push(sentence);
+    }
+  }
+  const trimmed = text.trim();
+  return items.length > 0 ? items : trimmed ? [trimmed] : [];
+}
+
 /** 🚨 응급 신호 강조 콜아웃 (붉은/주황 톤) */
 function EmergencyCallout({ text }: { text: string }) {
+  const items = splitEmergencyItems(text);
   return (
     <div
       role="alert"
@@ -320,9 +348,19 @@ function EmergencyCallout({ text }: { text: string }) {
           </h3>
         </div>
       </div>
-      <p className="mt-3 whitespace-pre-line text-[17px] font-bold leading-relaxed text-red-950">
-        {text}
-      </p>
+      <ul className="mt-3 space-y-2">
+        {items.map((item, index) => (
+          <li
+            key={index}
+            className="flex items-start gap-2.5 rounded-xl bg-white/85 px-3.5 py-2.5 text-[16px] font-bold leading-relaxed text-red-950 ring-1 ring-red-200"
+          >
+            <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-red-500 bg-white text-red-600">
+              <CheckIcon className="h-3.5 w-3.5" />
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
       <p className="mt-2.5 text-sm font-semibold leading-relaxed text-red-800">
         위 신호가 하나라도 해당되면 기다리지 말고 가까운 병원이나 응급실을 바로 찾으세요.
       </p>
@@ -556,6 +594,22 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
+      {/* ── 예시 화면 안내 배너 (처음 방문 시 혼선 방지) ─────────────── */}
+      {isExample ? (
+        <p
+          role="note"
+          className="flex items-start gap-2 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 via-amber-50 to-white px-4 py-3 text-[15px] font-extrabold leading-snug text-amber-950 shadow-sm shadow-amber-500/10"
+        >
+          <span aria-hidden="true" className="shrink-0 text-lg leading-none">
+            📌
+          </span>
+          <span>
+            예시 화면 ({result.koreanName} 샘플) — 위에서 병명이나 증상을 검색하면 내 결과로
+            바뀌어요
+          </span>
+        </p>
+      ) : null}
+
       {/* ── 상단 챕터 퀵 탭 (01~05 점프 바) ─────────────────────── */}
       <ChapterQuickNav />
 
@@ -581,13 +635,20 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </div>
 
           {/* 상단 한 줄 면책 배지 — 질환명 바로 아래에 콤팩트하게 표시 */}
-          <p
-            role="note"
-            className="mt-2 inline-flex max-w-full items-start gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 text-[13px] font-bold leading-snug text-ink-800 ring-1 ring-amber-200"
-          >
-            <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-            <span>본 안내는 의료 진단이 아닌 참고 정보입니다 · 응급 시 119 / 보건복지상담 129</span>
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {!isExample ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-ink-700 to-mint-600 px-2.5 py-1.5 text-[13px] font-extrabold leading-snug text-white shadow-sm shadow-ink-700/15">
+                🤖 AI 참고 요약
+              </span>
+            ) : null}
+            <p
+              role="note"
+              className="inline-flex max-w-full items-start gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 text-[13px] font-bold leading-snug text-ink-800 ring-1 ring-amber-200"
+            >
+              <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span>본 안내는 의료 진단이 아닌 참고 정보입니다 · 응급 시 119 / 보건복지상담 129</span>
+            </p>
+          </div>
 
           {wasCorrected ? (
             <p className="mt-2">
