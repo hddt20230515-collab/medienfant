@@ -36,3 +36,18 @@ export function buildNaverSearchUrl(query: string): string {
 export function buildGoogleSearchUrl(query: string): string {
   return `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
 }
+
+/** 유튜브 검색 결과 링크 */
+export function buildYouTubeSearchUrl(query: string): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query.trim())}`;
+}
+
+/** 병명으로 EBS 〈명의〉 방송 영상을 찾는 유튜브 검색 링크 */
+export function buildEbsMyeongUiUrl(koreanName: string): string {
+  return buildYouTubeSearchUrl(`EBS 명의 ${koreanName}`);
+}
+
+/** 의료진(병원+이름)으로 EBS 〈명의〉 방송 영상을 찾는 유튜브 검색 링크 */
+export function buildEbsMyeongUiDoctorUrl(hospital: string, name: string): string {
+  return buildYouTubeSearchUrl(`EBS 명의 ${hospital} ${name}`);
+}

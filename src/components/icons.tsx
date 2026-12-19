@@ -115,6 +115,26 @@ export function RefreshIcon(props: IconProps) {
   );
 }
 
+/** 유튜브 로고 모양 아이콘 (채워진 사각형 + 재생 삼각형은 투명하게 뚫림) */
+export function YouTubeIcon({ className, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path
+        fill="currentColor"
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M6 4.9h12a4.4 4.4 0 0 1 4.4 4.4v5.4a4.4 4.4 0 0 1-4.4 4.4H6a4.4 4.4 0 0 1-4.4-4.4V9.3A4.4 4.4 0 0 1 6 4.9Zm4.1 4v6.2L15.7 12l-5.6-3.1Z"
+      />
+    </svg>
+  );
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return (
     <IconBase {...props}>
