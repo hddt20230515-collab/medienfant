@@ -8,8 +8,15 @@ export const maxDuration = 15;
 
 const KAKAO_KEYWORD_URL = "https://dapi.kakao.com/v2/local/search/keyword.json";
 const SEARCH_RADIUS_METERS = 5000;
+const EXPANDED_RADIUS_METERS = 10000;
 const SEARCH_SIZE = 10;
 const KAKAO_TIMEOUT_MS = 6_000;
+/** 카카오 로컬 "병원" 카테고리 그룹 코드 — 약국·일반 업체가 섞이지 않도록 고정한다. */
+const HOSPITAL_CATEGORY_GROUP_CODE = "HP8";
+/** 응급 진료과 검색 시 응급의학과 결과가 이 수보다 적으면 응급실 키워드로 재검색한다. */
+const EMERGENCY_MIN_RESULTS = 2;
+const EMERGENCY_DEPARTMENT = "응급의학과";
+const EMERGENCY_ROOM_KEYWORD = "응급실";
 
 const DEPARTMENT_RE = /^[\p{L}\p{N}\s().·&-]+$/u;
 const HAS_LETTER = /\p{L}/u;
@@ -79,9 +86,151 @@ function toHospitals(documents: KakaoKeywordDocument[]): Hospital[] {
   return out;
 }
 
+interface KakaoSearchSuccess {
+  ok: true;
+  hospitals: Hospital[];
+  totalCount: number;
+}
+
+interface KakaoSearchFailure {
+  ok: false;
+  response: NextResponse<HospitalsApiResponse>;
+}
+
+type KakaoSearchOutcome = KakaoSearchSuccess | KakaoSearchFailure;
+
+/** 카카오 로컬 키워드 검색 1회 호출 (병원 카테고리 HP8 고정). */
+async function searchKakaoHospitals(
+  apiKey: string,
+  query: string,
+  lat: number,
+  lng: number,
+  radius: number,
+): Promise<KakaoSearchOutcome> {
+  const endpoint = `${KAKAO_KEYWORD_URL}?query=${encodeURIComponent(query)}&x=${encodeURIComponent(
+    String(lng),
+  )}&y=${encodeURIComponent(String(lat))}&radius=${radius}&category_group_code=${HOSPITAL_CATEGORY_GROUP_CODE}&sort=distance&size=${SEARCH_SIZE}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
+
+  let response: Response;
+  let rawText: string;
+  try {
+    response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        Authorization: `KakaoAK ${apiKey}`,
+        Accept: "application/json",
+      },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    rawText = await response.text();
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      return {
+        ok: false,
+        response: errorResponse(
+          {
+            code: "TIMEOUT",
+            message: "주변 병원 정보를 불러오는 데 시간이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.",
+          },
+          504,
+        ),
+      };
+    }
+    console.error("[medienfant] Kakao local fetch failed:", error);
+    return {
+      ok: false,
+      response: errorResponse(
+        {
+          code: "UPSTREAM_ERROR",
+          message: "카카오맵 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        },
+        502,
+      ),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let payload: KakaoKeywordResponse | null = null;
+  try {
+    payload = JSON.parse(rawText) as KakaoKeywordResponse;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    const apiMessage =
+      typeof payload?.message === "string"
+        ? payload.message
+        : typeof payload?.errorType === "string"
+          ? payload.errorType
+          : "";
+    console.error(
+      `[medienfant] Kakao local error ${response.status}:`,
+      apiMessage || rawText.slice(0, 300),
+    );
+
+    if (response.status === 401 || response.status === 403) {
+      return {
+        ok: false,
+        response: errorResponse(
+          {
+            code: "INVALID_KAKAO_KEY",
+            message:
+              "카카오 REST API 키가 거부되었어요. KAKAO_REST_API_KEY 값과 카카오 developers 앱의 카카오맵(로컬) 사용 설정을 확인해 주세요.",
+          },
+          500,
+        ),
+      };
+    }
+    if (response.status === 429) {
+      return {
+        ok: false,
+        response: errorResponse(
+          { code: "RATE_LIMITED", message: "요청이 잠시 많아요. 조금 뒤에 다시 시도해 주세요." },
+          429,
+        ),
+      };
+    }
+    return {
+      ok: false,
+      response: errorResponse(
+        {
+          code: "UPSTREAM_ERROR",
+          message: "주변 병원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+        },
+        502,
+      ),
+    };
+  }
+
+  if (!payload || !Array.isArray(payload.documents)) {
+    return {
+      ok: false,
+      response: errorResponse(
+        {
+          code: "BAD_RESPONSE",
+          message: "주변 병원 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
+        },
+        502,
+      ),
+    };
+  }
+
+  const hospitals = toHospitals(payload.documents);
+  const totalCount = Math.max(0, Math.round(toNumber(payload.meta?.total_count)));
+  return { ok: true, hospitals, totalCount: totalCount || hospitals.length };
+}
+
 /**
  * GET /api/hospitals?lat=37.5665&lng=126.9780&department=이비인후과
- * 카카오 로컬 키워드 검색 API 로 현재 위치 반경 5km 내 {진료과} 병원을 찾는다.
+ * 카카오 로컬 키워드 검색 API(병원 카테고리 HP8) 로 현재 위치 반경 5km 내 {진료과} 병원을 찾는다.
+ * - 진료과 결과가 0건이면 반경 10km로 한 번만 자동 확장 재검색한다.
+ * - 응급의학과·응급실 검색은 응급의학과 결과가 2건 미만이면 응급실 키워드로 10km까지 재검색한다.
  */
 export async function GET(request: NextRequest): Promise<NextResponse<HospitalsApiResponse>> {
   const params = request.nextUrl.searchParams;
@@ -126,112 +275,79 @@ export async function GET(request: NextRequest): Promise<NextResponse<HospitalsA
     );
   }
 
-  const endpoint = `${KAKAO_KEYWORD_URL}?query=${encodeURIComponent(department)}&x=${encodeURIComponent(
-    String(lng),
-  )}&y=${encodeURIComponent(String(lat))}&radius=${SEARCH_RADIUS_METERS}&sort=distance&size=${SEARCH_SIZE}`;
+  const isEmergency = department === EMERGENCY_DEPARTMENT || department === EMERGENCY_ROOM_KEYWORD;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
+  let chosen: KakaoSearchSuccess | null = null;
+  let usedRadius = SEARCH_RADIUS_METERS;
 
-  let response: Response;
-  let rawText: string;
-  try {
-    response = await fetch(endpoint, {
-      method: "GET",
-      headers: {
-        Authorization: `KakaoAK ${apiKey}`,
-        Accept: "application/json",
-      },
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    rawText = await response.text();
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      return errorResponse(
-        {
-          code: "TIMEOUT",
-          message: "주변 병원 정보를 불러오는 데 시간이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.",
-        },
-        504,
+  // 1차: 반경 5km, 요청한 진료과(응급의학과·응급실은 "응급의학과" 키워드로 먼저 조회)
+  const primary = await searchKakaoHospitals(
+    apiKey,
+    isEmergency ? EMERGENCY_DEPARTMENT : department,
+    lat,
+    lng,
+    SEARCH_RADIUS_METERS,
+  );
+  if (!primary.ok) return primary.response;
+  chosen = primary;
+  usedRadius = SEARCH_RADIUS_METERS;
+
+  if (isEmergency) {
+    // 응급의학과 결과가 2건 미만이면 응급실 키워드 + 반경 10km
+    if (primary.hospitals.length < EMERGENCY_MIN_RESULTS) {
+      const fallback = await searchKakaoHospitals(
+        apiKey,
+        EMERGENCY_ROOM_KEYWORD,
+        lat,
+        lng,
+        EXPANDED_RADIUS_METERS,
       );
+      if (fallback.ok) {
+        if (fallback.hospitals.length > primary.hospitals.length) {
+          chosen = fallback;
+          usedRadius = EXPANDED_RADIUS_METERS;
+        }
+      } else if (primary.hospitals.length === 0) {
+        return fallback.response;
+      }
     }
-    console.error("[medienfant] Kakao local fetch failed:", error);
-    return errorResponse(
-      {
-        code: "UPSTREAM_ERROR",
-        message: "카카오맵 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
-      },
-      502,
-    );
-  } finally {
-    clearTimeout(timer);
-  }
-
-  let payload: KakaoKeywordResponse | null = null;
-  try {
-    payload = JSON.parse(rawText) as KakaoKeywordResponse;
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const apiMessage =
-      typeof payload?.message === "string"
-        ? payload.message
-        : typeof payload?.errorType === "string"
-          ? payload.errorType
-          : "";
-    console.error(
-      `[medienfant] Kakao local error ${response.status}:`,
-      apiMessage || rawText.slice(0, 300),
-    );
-
-    if (response.status === 401 || response.status === 403) {
-      return errorResponse(
-        {
-          code: "INVALID_KAKAO_KEY",
-          message:
-            "카카오 REST API 키가 거부되었어요. KAKAO_REST_API_KEY 값과 카카오 developers 앱의 카카오맵(로컬) 사용 설정을 확인해 주세요.",
-        },
-        500,
+    // 응급실 키워드로도 10km 안에 못 찾으면 응급의학과 키워드를 10km로 한 번 더 확장
+    if (chosen.hospitals.length === 0) {
+      const expanded = await searchKakaoHospitals(
+        apiKey,
+        EMERGENCY_DEPARTMENT,
+        lat,
+        lng,
+        EXPANDED_RADIUS_METERS,
       );
+      if (expanded.ok) {
+        if (expanded.hospitals.length > 0) {
+          chosen = expanded;
+          usedRadius = EXPANDED_RADIUS_METERS;
+        }
+      }
     }
-    if (response.status === 429) {
-      return errorResponse(
-        { code: "RATE_LIMITED", message: "요청이 잠시 많아요. 조금 뒤에 다시 시도해 주세요." },
-        429,
-      );
-    }
-    return errorResponse(
-      {
-        code: "UPSTREAM_ERROR",
-        message: "주변 병원 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
-      },
-      502,
+  } else if (primary.hospitals.length === 0) {
+    // 일반 진료과: 5km 결과가 0건일 때만 반경 10km로 한 번 확장
+    const expanded = await searchKakaoHospitals(
+      apiKey,
+      department,
+      lat,
+      lng,
+      EXPANDED_RADIUS_METERS,
     );
+    if (!expanded.ok) return expanded.response;
+    chosen = expanded;
+    usedRadius = EXPANDED_RADIUS_METERS;
   }
-
-  if (!payload || !Array.isArray(payload.documents)) {
-    return errorResponse(
-      {
-        code: "BAD_RESPONSE",
-        message: "주변 병원 정보를 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
-      },
-      502,
-    );
-  }
-
-  const hospitals = toHospitals(payload.documents);
-  const totalCount = Math.max(0, Math.round(toNumber(payload.meta?.total_count)));
 
   return jsonResponse(
     {
       ok: true,
       department,
-      radius: SEARCH_RADIUS_METERS,
-      totalCount: totalCount || hospitals.length,
-      hospitals,
+      radius: usedRadius,
+      totalCount: chosen.totalCount,
+      hospitals: chosen.hospitals,
     },
     200,
   );
