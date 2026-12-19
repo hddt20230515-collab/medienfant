@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://medienfant.vercel.app"),
   title: {
     default: "메디앙팡 MediEnfant · 병명을 영문 의학용어와 쉬운 해설로",
     template: "%s | 메디앙팡 MediEnfant",
@@ -26,6 +27,30 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    url: "https://medienfant.vercel.app",
+    siteName: "메디앙팡 MediEnfant",
+    title: "메디앙팡 MediEnfant — 아이 증상·병명 쉬운 해설 & 주변 병원 찾기",
+    description:
+      "병명 입력이나 사진 업로드만으로 쉬운 한국어 해설, 내 주변 병원, 국내 명의와 식단·생활 관리 팁까지 한눈에 확인하세요.",
+    images: [
+      {
+        url: "/logo.png",
+        width: 1024,
+        height: 1024,
+        alt: "메디앙팡 아기 의사 로고",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "메디앙팡 MediEnfant — 아이 증상·병명 쉬운 해설 & 주변 병원 찾기",
+    description:
+      "병명 입력이나 사진 업로드만으로 쉬운 한국어 해설, 내 주변 병원, 국내 명의와 식단·생활 관리 팁까지 한눈에 확인하세요.",
+    images: ["/logo.png"],
+  },
 };
 
 export const viewport: Viewport = {
