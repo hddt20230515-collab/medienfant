@@ -1,0 +1,122 @@
+import { buildResult } from "./build-result";
+import type { MediMapResult, ModelOutput } from "./types";
+
+/**
+ * 첫 화면에 바로 보여 주는 기본 예시 데이터.
+ * API 키가 없거나 아직 검색하지 않았어도 빈 화면이 나오지 않도록 한다.
+ */
+export const EXAMPLE_QUERY = "돌발성 난청";
+
+/** 추천 검색 칩 (첫 화면) */
+export const POPULAR_QUERIES = [
+  "돌발성 난청",
+  "역류성 식도염",
+  "대상포진",
+  "족저근막염",
+  "이석증",
+] as const;
+
+const EXAMPLE_GENERATED_AT = "2026-12-19T00:00:00.000Z";
+
+const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
+  recognized: true,
+  koreanName: "돌발성 난청",
+  englishTerm: "Sudden Sensorineural Hearing Loss",
+  abbreviation: "SSNHL",
+  pronunciation: "설든 센서리뉴럴 히어링 로스",
+  abbreviationPronunciation: "에스에스엔에이치엘",
+  ipa: "/ˈsʌdən ˌsɛnsəriˈnjʊərəl ˈhɪərɪŋ lɔːs/",
+  oneLiner:
+    "72시간 이내에 갑자기 생기는 감각신경성 청력 저하 — 즉시 진료가 필요한 귀 응급질환",
+  summary: {
+    body: "돌발성 난청은 며칠 사이, 보통 72시간 이내에 한쪽 귀(드물게 양쪽)의 청력이 뚜렷하게 떨어지는 질환이에요. 귀가 먹먹하거나 귀울림(이명), 어지럼증이 함께 올 수 있어요. 정확한 원인이 밝혀지지 않는 경우가 많아 '특발성 돌발성 난청'이라고도 부르며, 치료를 빨리 시작할수록 청력이 회복될 가능성이 높아요. 갑자기 청력이 떨어진 느낌이 들면 지체 없이 이비인후과를 찾아야 해요.",
+    points: [
+      "72시간 이내 갑작스러운 청력 저하가 핵심 증상",
+      "보통 한쪽 귀에 생기고, 이명·귀 먹먹함·어지럼증을 동반",
+      "원인이 분명하지 않은 경우가 많아 '특발성'이라 부름",
+      "치료가 빠를수록 회복 가능성이 높아 조기 진료가 가장 중요",
+      "어지럼증이 동반되면 청력 회복 예후를 더 신중히 살펴야 함",
+    ],
+  },
+  wordBreakdown: [
+    {
+      term: "Sudden",
+      meaning: "갑자기 생기는, 돌발성의",
+      note: "라틴어 subitus(갑작스러운)에서 온 영어 단어로, '예고 없이 갑자기'라는 뜻이에요.",
+    },
+    {
+      term: "Sensorineural",
+      meaning: "감각신경성의",
+      note: "sensory(감각의) + neural(신경의) 합성어예요. 달팽이관 같은 내이(감각)나 청신경(신경)의 문제로 생기는 청력 저하를 뜻해요.",
+    },
+    {
+      term: "Hearing",
+      meaning: "청각, 듣기",
+      note: "고대 영어 hieran(듣다)에서 온 말로, 소리를 듣는 능력을 뜻해요.",
+    },
+    {
+      term: "Loss",
+      meaning: "상실, 저하",
+      note: "고대 영어 los(잃음·손실)에서 왔으며, 청력이 줄거나 없어진 상태를 말해요.",
+    },
+    {
+      term: "SSNHL",
+      meaning: "약어 = Sudden + Sensorineural + Hearing Loss",
+      note: "S(udden) + SN(ensorineural) + HL(earing Loss)을 줄인 표기예요. 논문이나 진료 기록에서는 SSHL로 쓰이기도 해요.",
+    },
+  ],
+  checklist: [
+    "청력이 떨어진 시점을 메모하세요 — 몇 시간 전, 며칠 전부터인지가 진료에 큰 도움이 돼요.",
+    "한쪽 귀인지 양쪽 귀인지, 귀 먹먹함·이명·어지럼증·구토가 있었는지 정리하세요.",
+    "최근 감기·독감, 큰 소음 노출, 귀나 머리를 다친 일, 비행·잠수 직후인지 확인하세요.",
+    "복용 중인 약(특히 일부 항생제·이뇨제 같은 이독성 약물)과 과거 청력검사·보청기 사용 내역을 적어 가세요.",
+    "이미 다른 병원에서 청력검사나 치료를 받았다면 검사 결과와 처방 내역을 챙기세요.",
+    "어지럼증·구토가 심하면 혼자 운전하지 말고 보호자와 함께 이동하세요.",
+  ],
+  questions: [
+    "제 증상이 돌발성 난청에 해당하나요? 순음청력검사 등 어떤 검사를 먼저 해야 하나요?",
+    "치료는 언제 시작해야 하고, 어떤 약(경구 스테로이드 등)을 얼마나 오래 써야 하나요?",
+    "고막 내 스테로이드 주사나 고압산소치료 같은 다른 치료 선택지도 있나요?",
+    "청력이 어느 정도 회복될 가능성이 있고, 예후에 영향을 주는 요인은 무엇인가요?",
+    "이명이나 어지럼증이 함께 있는데 따로 검사나 치료가 필요한가요?",
+    "MRI 같은 영상검사가 필요한 경우는 언제이고, 재발하면 어떻게 해야 하나요?",
+  ],
+  sourceTips: [
+    {
+      id: "medlineplus",
+      url: "https://medlineplus.gov/hearingdisordersanddeafness.html",
+      tip: "'Hearing Problems and Deafness' 토픽에서 감각신경성 난청의 원인·검사·치료 개요를 볼 수 있어요. 'Sudden hearing loss is a medical emergency'라는 안내도 꼭 확인해 보세요.",
+    },
+    {
+      id: "nidcd",
+      url: "https://www.nidcd.nih.gov/health/sudden-deafness",
+      tip: "미국 국립난청연구소가 돌발성 감각신경성 난청(SSHL)만 따로 정리한 페이지예요. 정의·증상·원인 가설·스테로이드 치료를 환자 눈높이로 설명해요.",
+    },
+    {
+      id: "mayoclinic",
+      url: "https://www.mayoclinic.org/diseases-conditions/hearing-loss/symptoms-causes/syc-20373029",
+      tip: "Mayo Clinic의 'Hearing loss' 페이지에서 원인·위험요인과 함께, 청력이 갑자기 떨어지면 즉시 진료를 받으라는 안내를 확인할 수 있어요.",
+    },
+    {
+      id: "clevelandclinic",
+      url: "https://my.clevelandclinic.org/health/diseases/sensorineural-hearing-loss",
+      tip: "Cleveland Clinic의 'Sensorineural Hearing Loss' 글에서 돌발성 난청(72시간 내 응급)의 정의·검사·치료 옵션을 읽기 쉽게 설명해요.",
+    },
+    {
+      id: "msdmanuals",
+      url: "https://www.msdmanuals.com/professional/ear-nose-and-throat-disorders/hearing-loss/sudden-hearing-loss",
+      tip: "MSD Manual Professional의 'Sudden Hearing Loss' 항목에서 원인 감별, 스테로이드 치료와 고막 내 주사 요법 등 임상 지침을 자세히 다뤄요.",
+    },
+  ],
+  suggestedQueries: ["역류성 식도염", "이석증", "대상포진", "족저근막염", "메니에르병"],
+};
+
+export const EXAMPLE_RESULT: MediMapResult = buildResult(
+  EXAMPLE_QUERY,
+  EXAMPLE_MODEL_OUTPUT,
+  {
+    origin: "example",
+    cached: false,
+    generatedAt: EXAMPLE_GENERATED_AT,
+  },
+);
