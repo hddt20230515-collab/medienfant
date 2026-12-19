@@ -4,8 +4,7 @@ import { buildResult } from "@/lib/build-result";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { GeminiError, callGeminiForDisease } from "@/lib/gemini";
 import { validateQuery } from "@/lib/validate";
-import { fetchWikimediaImages } from "@/lib/wikimedia";
-import type { ApiError, SearchApiResponse, WikiImage } from "@/lib/types";
+import type { ApiError, SearchApiResponse } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -83,20 +82,10 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       );
     }
 
-    // Wikimedia Commons 참고 이미지는 짧은 타임아웃으로 best-effort 로 가져온다.
-    // 실패해도 기존 검색 결과는 그대로 돌려준다.
-    let images: WikiImage[] = [];
-    try {
-      images = await fetchWikimediaImages(output.englishTerm, output.abbreviation);
-    } catch {
-      images = [];
-    }
-
     const result = buildResult(query, output, {
       origin: "gemini",
       cached: false,
       model,
-      images,
     });
 
     cacheSet(query, result);

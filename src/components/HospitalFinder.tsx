@@ -5,7 +5,6 @@ import type { DepartmentLinks, Hospital, HospitalsApiResponse } from "@/lib/type
 import {
   AlertTriangleIcon,
   ExternalIcon,
-  GlobeIcon,
   LocationIcon,
   PhoneIcon,
   RefreshIcon,
@@ -45,7 +44,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       setStatus("error");
       setErrorMessage(
-        "이 브라우저에서는 위치 기능을 쓸 수 없어요. 아래 카카오맵·네이버지도 검색을 이용해 주세요.",
+        "이 브라우저에서는 위치 기능을 쓸 수 없어요. 아래 카카오맵 검색을 이용해 주세요.",
       );
       return;
     }
@@ -119,7 +118,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
     } catch {
       setStatus("error");
       setErrorMessage(
-        "현재 위치를 확인하지 못했어요. 아래 카카오맵·네이버지도 검색을 이용해 주세요.",
+        "현재 위치를 확인하지 못했어요. 아래 카카오맵 검색을 이용해 주세요.",
       );
     }
   }
@@ -226,7 +225,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           ) : (
             <div className="rounded-2xl border border-mint-200 bg-mint-50 p-4 text-sm leading-relaxed text-ink-800/80">
               반경 {Math.round(radius / 1000)}km 안에 &apos;{department}&apos; 검색 결과가 없어요. 아래
-              카카오맵·네이버지도에서 더 넓은 범위로 찾아보세요.
+              카카오맵에서 더 넓은 범위로 찾아보세요.
             </div>
           )}
           <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-700/50">
@@ -262,7 +261,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4">
         <a
           href={links.kakaoMap}
           target="_blank"
@@ -279,26 +278,6 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
             </span>
             <span className="mt-1 block text-[11px] text-slate-400">
               내 주변 병원 검색을 쓸 수 없을 때도 바로 이동할 수 있어요.
-            </span>
-          </span>
-        </a>
-
-        <a
-          href={links.naverMap}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/60 p-4 transition hover:border-mint-300 hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-mint-600 ring-1 ring-mint-200">
-            <GlobeIcon className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
-              네이버지도에서 &lsquo;{department}&rsquo; 검색
-              <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
-            </span>
-            <span className="mt-1 block text-[11px] text-slate-400">
-              지도 앱이나 다른 지도를 쓸 때 이용해 보세요.
             </span>
           </span>
         </a>

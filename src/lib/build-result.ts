@@ -1,6 +1,5 @@
-import { buildDepartmentLinks, buildSearchLinks, toGoogleTranslateUrl } from "./links";
+import { buildDepartmentLinks, buildSearchLinks } from "./links";
 import { SOURCE_DEFS, SOURCE_DEF_BY_ID, isAllowedSourceUrl, isSourceId } from "./sources";
-import { isAllowedWikimediaUrl } from "./wikimedia";
 import {
   DISCLAIMER_TEXT,
   type MediMapResult,
@@ -9,7 +8,6 @@ import {
   type SourceCard,
   type SourceId,
   type TopDoctor,
-  type WikiImage,
 } from "./types";
 
 function clampText(value: unknown, max = 600): string {
@@ -52,30 +50,6 @@ export function buildTopDoctors(value: unknown): TopDoctor[] {
   return out;
 }
 
-/** Wikimedia Commons 이미지 최대 4장을 정리한다(허용 도메인만 유지). */
-export function buildWikiImages(value: unknown): WikiImage[] {
-  if (!Array.isArray(value)) return [];
-  const out: WikiImage[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== "object") continue;
-    const rec = item as Record<string, unknown>;
-    const thumbnailUrl = typeof rec.thumbnailUrl === "string" ? rec.thumbnailUrl : "";
-    const descriptionUrl = typeof rec.descriptionUrl === "string" ? rec.descriptionUrl : "";
-    const title = clampText(rec.title, 120);
-    if (!title || !isAllowedWikimediaUrl(thumbnailUrl)) continue;
-    out.push({
-      title,
-      thumbnailUrl,
-      descriptionUrl: isAllowedWikimediaUrl(descriptionUrl) ? descriptionUrl : "",
-      license: clampText(rec.license, 60),
-      width: typeof rec.width === "number" && Number.isFinite(rec.width) ? rec.width : 0,
-      height: typeof rec.height === "number" && Number.isFinite(rec.height) ? rec.height : 0,
-    });
-    if (out.length >= 4) break;
-  }
-  return out;
-}
-
 /** 사이트별 카드 5개를 만든다. AI가 준 URL은 도메인을 검증해 안전할 때만 사용한다. */
 export function buildSourceCards(
   englishTerm: string,
@@ -95,9 +69,6 @@ export function buildSourceCards(
     const hasDirectUrl = isAllowedSourceUrl(modelUrl, def);
     const url = hasDirectUrl ? modelUrl : searchUrl;
     const isSearchFallback = !hasDirectUrl;
-    // 구글 사이트 검색 결과는 번역 프록시로 열 수 없으므로 번역 링크를 숨긴다.
-    const translateUrl =
-      def.isGoogleSiteSearch && !hasDirectUrl ? null : toGoogleTranslateUrl(url);
 
     return {
       id: def.id,
@@ -106,7 +77,6 @@ export function buildSourceCards(
       org: def.org,
       tip: fromModel?.tip?.trim() ? fromModel.tip : def.defaultTip,
       url,
-      translateUrl,
       isSearchFallback,
       searchUrl,
     };
@@ -118,8 +88,6 @@ export interface BuildResultMeta {
   cached: boolean;
   model?: string;
   generatedAt?: string;
-  /** Wikimedia Commons 참고 이미지 (검색 실패 시 생략) */
-  images?: WikiImage[];
 }
 
 /**
@@ -169,7 +137,6 @@ export function buildResult(
     recommendedDepartment,
     departmentLinks: buildDepartmentLinks(recommendedDepartment),
     topDoctors,
-    images: buildWikiImages(meta.images ?? []),
     disclaimer: DISCLAIMER_TEXT,
     meta: {
       origin: meta.origin,

@@ -45,24 +45,9 @@ export interface TopDoctor {
   reason: string;
 }
 
-/** Wikimedia Commons 에서 가져온 참고 이미지 1장 */
-export interface WikiImage {
-  /** 확장자를 뺀 파일 제목 (예: HearingLoss) */
-  title: string;
-  /** 600px 썸네일 URL (upload.wikimedia.org / thumb.wikimedia.org) */
-  thumbnailUrl: string;
-  /** 파일 설명 페이지(출처) URL */
-  descriptionUrl: string;
-  /** 라이선스 표시 (예: CC BY-SA 3.0). 모르면 빈 문자열 */
-  license: string;
-  width: number;
-  height: number;
-}
-
 /** 추천 진료과 기반 지도 검색 링크 */
 export interface DepartmentLinks {
   kakaoMap: string;
-  naverMap: string;
 }
 
 /** Gemini 구조화 출력(JSON)과 1:1로 맞춘 모델 응답 형태 */
@@ -113,8 +98,6 @@ export interface SourceCard {
   tip: string;
   /** 원문(또는 사이트 검색) URL */
   url: string;
-  /** 구글 번역으로 보기 URL. 번역이 의미 없으면 null */
-  translateUrl: string | null;
   /** url 이 특정 글 페이지가 아니라 사이트/구글 검색 결과인지 */
   isSearchFallback: boolean;
   /** 이 사이트에서 직접 검색하는 URL (항상 존재) */
@@ -125,8 +108,6 @@ export interface SourceCard {
 export interface SearchLinks {
   googleImages: string;
   googleImagesQuery: string;
-  wikimediaCommons: string;
-  wikimediaCommonsQuery: string;
 }
 
 /** 최종 결과 (클라이언트가 렌더링하는 완성 데이터) */
@@ -151,12 +132,10 @@ export interface MediMapResult {
   sources: SourceCard[];
   /** 추천 진료과 (예: 이비인후과) */
   recommendedDepartment: string;
-  /** 추천 진료과 기반 카카오맵·네이버지도 검색 링크 */
+  /** 추천 진료과 기반 카카오맵 검색 링크 */
   departmentLinks: DepartmentLinks;
   /** 참고용 국내 주요 의료진 Top 5 */
   topDoctors: TopDoctor[];
-  /** Wikimedia Commons 참고 이미지 최대 4장 (없으면 []) */
-  images: WikiImage[];
   disclaimer: string;
   meta: {
     origin: "example" | "gemini";

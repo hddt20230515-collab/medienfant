@@ -1,6 +1,6 @@
 # 메디앙팡 MediEnfant
 
-한국어 병명(예: 돌발성 난청, 역류성 식도염, 대상포진)을 입력하면 **표준 영문 의학용어·약어**, **한국어 발음**, **쉬운 3단 해설**, **추천 진료과와 내 주변 병원**, **참고용 국내 주요 의료진 Top 5**, **Wikimedia 참고 이미지**, **믿을 수 있는 영문 의료 사이트 카드**를 한 화면에 정리해 주는 참고용 건강 정보 웹앱입니다.
+한국어 병명(예: 돌발성 난청, 역류성 식도염, 대상포진)을 입력하면 **표준 영문 의학용어·약어**, **한국어 발음**, **쉬운 3단 해설**, **추천 진료과와 내 주변 병원**, **참고용 국내 주요 의료진 Top 5**, **Google 이미지 검색 바로가기**, **믿을 수 있는 영문 의료 사이트 카드**를 한 화면에 정리해 주는 참고용 건강 정보 웹앱입니다.
 
 - 프레임워크: **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4**
 - AI: **Google Gemini API** (`gemini-3.5-flash-lite` 기본, REST `fetch` + 구조화 JSON 출력, 사진 분석은 멀티모달 호출)
@@ -19,13 +19,13 @@
    - 서버는 Gemini 멀티모달 호출로 한글 병명·영문 의학용어·특징 설명·예상 가능성·추천 진료과를 담은 후보 3~5개를 돌려줍니다.
    - 후보 카드를 누르면 해당 한글 병명으로 `/api/search` 를 호출해 전체 해설·이미지·병원·의료진 결과로 이어집니다.
    - 하단에 "AI 사진 분석은 참고용이며 응급/외상은 반드시 전문의 진료를 받으세요" 안내가 항상 표시됩니다.
-2. **화면 내 실제 이미지 미리보기 (Wikimedia Commons API)**
-   - `/api/search` 가 영문 의학용어 기반으로 `commons.wikimedia.org/w/api.php` 를 조회해 jpg/png/svg 썸네일(600px)을 최대 4장 가져와 결과에 `images` 로 포함합니다. (타임아웃 3.5초, 실패 시 빈 배열로 fallback)
-   - '이미지 · 의학 다이어그램' 섹션에서 썸네일 카드로 바로 보여 주고, 영문 제목은 용어 해설(`wordBreakdown`)과 연결한 한국어 풀이를 함께 표시합니다. 기존 Google 이미지 검색·Wikimedia Commons 전체 검색 버튼도 유지합니다.
+2. **Google 이미지 검색 바로가기**
+   - '이미지 · 의학 다이어그램' 섹션에서 정확한 영문 의학용어와 약어로 만든 Google 이미지 검색 바로가기 버튼을 제공합니다.
+   - 별도의 이미지 API 호출 없이 검색 결과를 보여 주어 검색 속도가 빠르고, 병명과 무관한 이미지가 섞이지 않습니다.
 3. **추천 진료과 + 내 주변 병원 바로 찾기**
-   - Gemini 응답 스키마에 `recommendedDepartment` 를 추가하고 '진료받을 곳' 섹션에 추천 진료과 배지와 **카카오맵 / 네이버지도** 검색 링크를 제공합니다.
+   - Gemini 응답 스키마에 `recommendedDepartment` 를 추가하고 '진료받을 곳' 섹션에 추천 진료과 배지와 **카카오맵** 검색 링크를 제공합니다.
    - **"📍 내 주변 {진료과} 찾기"** 버튼을 누르면 브라우저 위치 권한으로 좌표를 받아 `GET /api/hospitals` (카카오 로컬 키워드 검색 API, 반경 5km·거리순 10곳)를 호출해 병원명·거리·주소·전화 걸기·카카오맵 위치 보기 링크를 앱 화면 안에 바로 보여 줍니다.
-   - `KAKAO_REST_API_KEY` 가 없거나 위치 권한이 거부되어도 카카오맵·네이버지도 바로가기 링크가 폴백으로 동작합니다.
+   - `KAKAO_REST_API_KEY` 가 없거나 위치 권한이 거부되어도 카카오맵 바로가기 링크가 폴백으로 동작합니다.
 4. **참고용 국내 주요 의료진 Top 5**
    - Gemini 응답 스키마에 `topDoctors`(최대 5명: `name`, `hospital`, `department`, `specialty`, `reason`)를 추가해 '참고용 국내 주요 의료진 Top 5' 카드로 표시합니다.
    - "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요" 면책 안내와 병원명+의료진 네이버/구글 검색 바로가기 버튼을 제공합니다.
@@ -107,7 +107,6 @@ vercel --prod     # 프로덕션 배포
 - API 라우트는 `runtime = "nodejs"` 로 설정되어 있고, `/api/search`·`/api/analyze-image` 는 `maxDuration = 30`, `/api/hospitals` 는 `maxDuration = 15` 입니다.
 - 검색 결과 캐시는 **서버 인메모리(Map)** 라서 서버리스 인스턴스가 살아 있는 동안만 유지되는 best-effort 캐시입니다.
 - Gemini·카카오 호출은 서버에서만 일어나므로 API 키가 브라우저에 노출되지 않습니다. (`.env*.local` 은 `.gitignore` 처리되어 있습니다.)
-- Wikimedia Commons 썸네일을 일반 `<img>` 로 보여 주기 위해 `next.config.ts` 에 `images: { unoptimized: true }` 를 설정합니다.
 
 ---
 
@@ -137,9 +136,7 @@ vercel --prod     # 프로덕션 배포
     "questions": ["..."],
     "links": {
       "googleImages": "https://www.google.com/search?tbm=isch&q=...",
-      "googleImagesQuery": "...",
-      "wikimediaCommons": "https://commons.wikimedia.org/w/index.php?...",
-      "wikimediaCommonsQuery": "..."
+      "googleImagesQuery": "..."
     },
     "sources": [
       {
@@ -149,15 +146,13 @@ vercel --prod     # 프로덕션 배포
         "org": "미국 국립의학도서관 (NLM · NIH)",
         "tip": "이 사이트에서 무엇을 보면 좋은지 (한국어)",
         "url": "https://medlineplus.gov/...",
-        "translateUrl": "https://medlineplus-gov.translate.goog/...?_x_tr_sl=en&_x_tr_tl=ko&_x_tr_hl=ko",
         "isSearchFallback": false,
         "searchUrl": "..."
       }
     ],
     "recommendedDepartment": "이비인후과",
     "departmentLinks": {
-      "kakaoMap": "https://map.kakao.com/link/search/%EC%9D%B4%EB%B9%84%EC%9D%B8%ED%9B%84%EA%B3%BC",
-      "naverMap": "https://m.map.naver.com/search2/searchMore.naver?query=%EC%9D%B4%EB%B9%84%EC%9D%B8%ED%9B%84%EA%B3%BC"
+      "kakaoMap": "https://map.kakao.com/link/search/%EC%9D%B4%EB%B9%84%EC%9D%B8%ED%9B%84%EA%B3%BC"
     },
     "topDoctors": [
       {
@@ -166,16 +161,6 @@ vercel --prod     # 프로덕션 배포
         "department": "이비인후과",
         "specialty": "인공와우이식, 돌발성 난청, 난청(청력소실), 이명, 보청기",
         "reason": "돌발성 난청과 난청(청력소실)을 주요 진료분야로 ..."
-      }
-    ],
-    "images": [
-      {
-        "title": "HearingLoss",
-        "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/...",
-        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:HearingLoss.svg",
-        "license": "CC BY-SA 3.0",
-        "width": 960,
-        "height": 720
       }
     ],
     "disclaimer": "...",
@@ -284,7 +269,6 @@ vercel --prod     # 프로덕션 배포
 - 결과는 `정규화된 검색어(소문자)` 기준으로 **6시간 TTL / 최대 200개** 인메모리 LRU 캐시에 저장됩니다.
 - Gemini에는 `responseSchema` 로 JSON 구조를 강제하고, 서버에서 다시 한 번 방어적으로 정규화합니다.
 - AI가 제시한 추천 사이트 URL은 **해당 사이트 도메인(https)일 때만** 사용하고, 아니면 그 사이트의 검색 URL로 대체합니다.
-- Wikimedia 이미지는 `*.wikimedia.org` 의 https URL만 허용하고 3.5초 타임아웃·실패 시 빈 배열로 fallback 합니다.
 - 사진 업로드 이미지는 브라우저에서 1024px·JPEG로 줄여 보내며, 서버에는 저장하지 않습니다.
 
 ---
@@ -295,7 +279,7 @@ vercel --prod     # 프로덕션 배포
 medimap-web/
 ├─ .env.example                 # GEMINI_API_KEY / KAKAO_REST_API_KEY 예시
 ├─ .gitignore
-├─ next.config.ts               # images.unoptimized 등
+├─ next.config.ts               # Next.js 설정
 ├─ package.json
 ├─ postcss.config.mjs           # Tailwind CSS v4
 ├─ tsconfig.json
@@ -307,7 +291,7 @@ medimap-web/
    │  ├─ globals.css            # Tailwind 진입점 + 테마
    │  ├─ icon.svg               # 파비콘
    │  └─ api/
-   │     ├─ search/route.ts         # GET/POST /api/search (Gemini + Wikimedia + 캐시)
+   │     ├─ search/route.ts         # GET/POST /api/search (Gemini + 캐시)
    │     ├─ analyze-image/route.ts  # POST /api/analyze-image (사진 분석)
    │     └─ hospitals/route.ts      # GET /api/hospitals (카카오 로컬 내 주변 병원)
    ├─ components/
@@ -324,8 +308,7 @@ medimap-web/
       ├─ types.ts               # 공통 타입 · 면책 문구
       ├─ example-data.ts        # 기본 예시 (돌발성 난청 / SSNHL)
       ├─ sources.ts             # 신뢰 사이트 5곳 정의 · URL 도메인 검증
-      ├─ links.ts               # 이미지 검색 · 지도 검색 · 구글 번역 링크 생성
-      ├─ wikimedia.ts           # Wikimedia Commons 이미지 검색 (짧은 타임아웃)
+      ├─ links.ts               # Google 이미지 검색 · 카카오맵 · 검색 링크 생성
       ├─ image-compress.ts      # 클라이언트 이미지 축소·JPEG 압축
       ├─ build-result.ts        # 모델 출력 → 화면용 결과 정규화
       ├─ gemini.ts              # Gemini REST 호출(병명·사진) · 프롬프트 · 스키마 · 오류 매핑
@@ -343,7 +326,7 @@ medimap-web/
 | `clevelandclinic` | Cleveland Clinic | 미국 클리블랜드 클리닉 |
 | `msdmanuals` | MSD Manuals | MSD · Merck Manuals |
 
-각 카드에는 **원문 보기**(AI가 확인한 공식 글이 있으면 그 주소, 없으면 사이트 검색), **구글 번역으로 보기**(`translate.goog` 프록시), **이 사이트에서 더 찾기** 링크가 함께 제공됩니다.
+각 카드에는 **원문 보기**(AI가 확인한 공식 글이 있으면 그 주소, 없으면 사이트 검색), **이 사이트에서 더 찾기** 링크가 함께 제공됩니다.
 
 ---
 

@@ -3,7 +3,6 @@ import { buildGoogleSearchUrl, buildNaverSearchUrl } from "@/lib/links";
 import {
   TOP_DOCTORS_DISCLAIMER,
   type MediMapResult,
-  type WordPart,
 } from "@/lib/types";
 import CopyButton from "./CopyButton";
 import HospitalFinder from "./HospitalFinder";
@@ -62,26 +61,6 @@ function SectionHeading({
       </div>
     </div>
   );
-}
-
-/** 이미지 영문 제목에서 용어 풀이(wordBreakdown)와 연결되는 단어를 찾아 한국어 안내로 만든다. */
-function buildImageKoreanHint(title: string, wordBreakdown: WordPart[]): string {
-  const lowerTitle = title.toLowerCase();
-  const hits: string[] = [];
-
-  for (const part of wordBreakdown) {
-    const term = part.term.trim();
-    if (term.length < 2) continue;
-    const cleaned = term.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (cleaned.length < 2) continue;
-    if (!lowerTitle.includes(cleaned)) continue;
-    if (!part.meaning) continue;
-    const label = `${term} = ${part.meaning}`;
-    if (!hits.includes(label)) hits.push(label);
-    if (hits.length >= 4) break;
-  }
-
-  return hits.join(" · ");
 }
 
 export default function ResultView({ result }: { result: MediMapResult }) {
@@ -397,116 +376,41 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         <SectionHeading
           icon={<ImageIcon className="h-5 w-5" />}
           title="이미지 · 의학 다이어그램"
-          desc="위키미디어 공용의 무료 라이선스 참고 이미지를 바로 보고, Google 이미지 검색과 Wikimedia Commons 전체 검색으로 더 찾아볼 수 있어요."
+          desc="정확한 영문 의학용어로 Google 이미지 검색을 바로 열어 증상 사진·해부 그림·도표를 찾아볼 수 있어요."
         />
 
-        {result.images.length > 0 ? (
-          <div className="mt-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <h3 className="text-sm font-extrabold text-ink-900">
-                Wikimedia Commons 참고 이미지
-              </h3>
-              <span className="text-[11px] text-ink-700/50">
-                무료 라이선스 · 출처와 라이선스를 확인하세요
-              </span>
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-3">
-              {result.images.map((image) => {
-                const hint = buildImageKoreanHint(image.title, result.wordBreakdown);
-                const href = image.descriptionUrl || image.thumbnailUrl;
-                return (
-                  <a
-                    key={image.thumbnailUrl}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-mint-200 bg-mint-50/50 transition hover:border-mint-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
-                  >
-                    <span className="flex h-32 items-center justify-center overflow-hidden bg-white sm:h-36">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={image.thumbnailUrl}
-                        alt={`${result.koreanName} 관련 참고 이미지: ${image.title}`}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-contain"
-                      />
-                    </span>
-                    <span className="flex flex-1 flex-col gap-1 p-3">
-                      <span className="line-clamp-2 break-words text-xs font-bold leading-snug text-ink-900 group-hover:text-ink-700">
-                        {image.title}
-                      </span>
-                      <span className="text-[11px] leading-relaxed text-slate-500">
-                        {hint ? `용어 풀이 · ${hint}` : `'${result.koreanName}' 관련 참고 이미지`}
-                      </span>
-                      <span className="mt-auto flex items-center gap-1 pt-1 text-[11px] font-semibold text-ink-700">
-                        원본 · 출처 보기
-                        <ExternalIcon className="h-3 w-3" />
-                        {image.license ? (
-                          <span className="ml-auto font-normal text-slate-400">
-                            {image.license}
-                          </span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4">
           <a
             href={result.links.googleImages}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/60 p-4 transition hover:border-mint-300 hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+            className="group flex flex-wrap items-center gap-3 rounded-2xl border border-mint-200 bg-gradient-to-r from-mint-50 to-white p-4 transition hover:border-mint-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 sm:flex-nowrap sm:gap-4 sm:p-5"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-ink-700 ring-1 ring-mint-200">
-              <ImageIcon className="h-5 w-5" />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-ink-700 ring-1 ring-mint-200">
+              <ImageIcon className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
+              <span className="flex items-center gap-1.5 text-[15px] font-extrabold text-ink-900 group-hover:text-ink-700">
                 Google 이미지 검색
-                <ExternalIcon className="h-3.5 w-3.5 text-ink-700/40" />
+                <ExternalIcon className="h-4 w-4 text-ink-700/40" />
               </span>
               <span className="mt-1 block break-words text-xs leading-relaxed text-slate-500">
                 검색어 · {result.links.googleImagesQuery}
               </span>
-              <span className="mt-1 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
                 증상 사진·해부 그림·도표를 폭넓게 찾아볼 수 있어요.
               </span>
             </span>
-          </a>
-
-          <a
-            href={result.links.wikimediaCommons}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-start gap-3 rounded-2xl border border-mint-200 bg-mint-50/60 p-4 transition hover:border-mint-300 hover:bg-mint-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-mint-600 ring-1 ring-mint-200">
-              <GlobeIcon className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
-                Wikimedia Commons
-                <ExternalIcon className="h-3.5 w-3.5 text-ink-700/40" />
-              </span>
-              <span className="mt-1 block break-words text-xs leading-relaxed text-slate-500">
-                검색어 · {result.links.wikimediaCommonsQuery}
-              </span>
-              <span className="mt-1 block text-[11px] text-slate-400">
-                무료 라이선스 의학 다이어그램·해부 그림을 찾을 수 있어요.
-              </span>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-ink-700/15 transition group-hover:from-ink-800 group-hover:to-mint-700">
+              이미지 검색
+              <ExternalIcon className="h-3.5 w-3.5" />
             </span>
           </a>
         </div>
 
         <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
           <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          이미지의 저작권은 원작자에게 있어요. 사용할 때는 이미지의 출처와 라이선스를 꼭 확인하세요.
+          이미지의 저작권은 원작자에게 있어요. 검색 결과를 사용할 때는 이미지의 출처와 라이선스를 꼭 확인하세요.
         </p>
       </section>
 
@@ -515,7 +419,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         <SectionHeading
           icon={<ShieldIcon className="h-5 w-5" />}
           title="믿을 수 있는 영문 의료 사이트"
-          desc="공신력 있는 기관의 원문을 확인하고, 필요하면 '구글 번역으로 보기'로 한국어 번역 페이지를 바로 열어 보세요."
+          desc="공신력 있는 기관의 원문을 확인하고, 이 사이트에서 관련 글을 더 찾아보세요."
         />
 
         <div className="mt-4 grid gap-3">
@@ -546,18 +450,6 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   <ExternalIcon className="h-3.5 w-3.5" />
                   {source.isSearchFallback ? "사이트에서 찾기" : "원문 보기"}
                 </a>
-
-                {source.translateUrl ? (
-                  <a
-                    href={source.translateUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-mint-200 bg-white px-3.5 py-2 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
-                  >
-                    <GlobeIcon className="h-3.5 w-3.5" />
-                    구글 번역으로 보기
-                  </a>
-                ) : null}
 
                 {!source.isSearchFallback ? (
                   <a

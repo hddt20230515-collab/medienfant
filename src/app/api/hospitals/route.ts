@@ -120,7 +120,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<HospitalsA
       {
         code: "MISSING_KAKAO_KEY",
         message:
-          "서버에 KAKAO_REST_API_KEY가 설정되지 않아 내 주변 병원 검색을 쓸 수 없어요. .env.local(로컬) 또는 Vercel 환경변수에 카카오 REST API 키를 추가한 뒤 다시 시도해 주세요. 아래 카카오맵·네이버지도 바로가기는 그대로 이용할 수 있어요.",
+          "서버에 KAKAO_REST_API_KEY가 설정되지 않아 내 주변 병원 검색을 쓸 수 없어요. .env.local(로컬) 또는 Vercel 환경변수에 카카오 REST API 키를 추가한 뒤 다시 시도해 주세요. 아래 카카오맵 바로가기는 그대로 이용할 수 있어요.",
       },
       503,
     );
