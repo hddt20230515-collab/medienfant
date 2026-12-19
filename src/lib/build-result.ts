@@ -50,6 +50,38 @@ export function buildTopDoctors(value: unknown): TopDoctor[] {
   return out;
 }
 
+/** 모델이 topDoctors를 비워 보낼 때 자동으로 채우는 대표 상급종합병원 5곳 */
+export const FALLBACK_TOP_HOSPITALS = [
+  "서울대학교병원",
+  "삼성서울병원",
+  "서울아산병원",
+  "세브란스병원",
+  "분당서울대학교병원",
+] as const;
+
+/**
+ * 모델이 개별 의료진을 확보하지 못해 topDoctors가 비어 있을 때,
+ * 추천 진료과와 병명을 활용해 국내 대표 상급종합병원의 해당 진료과/전문 클리닉 참고 리스트를 만든다.
+ * 사실과 다른 개인 이름을 지어내지 않고 병원·진료과·클리닉 단위로만 안내한다.
+ */
+export function buildFallbackTopDoctors(
+  department: string,
+  condition: string,
+): TopDoctor[] {
+  const dept = clampText(department, 60) || "가정의학과";
+  const name = clampText(condition, 80);
+  const clinicName = name ? `${dept} ${name} 클리닉` : `${dept} 전문 클리닉`;
+  const specialty = name ? `${name} 진료·검사` : `${dept} 진료·검사`;
+
+  return FALLBACK_TOP_HOSPITALS.map((hospital) => ({
+    name: clinicName,
+    hospital,
+    department: dept,
+    specialty,
+    reason: `${hospital} ${dept}에서 ${name ? `${name} 관련 ` : ""}진료와 검사를 담당하는 전문 클리닉·진료팀을 참고할 수 있어요. 실제 진료 의료진은 병원 홈페이지나 대표번호로 확인해 보세요.`,
+  }));
+}
+
 /** 사이트별 카드 5개를 만든다. AI가 준 URL은 도메인을 검증해 안전할 때만 사용한다. */
 export function buildSourceCards(
   englishTerm: string,
@@ -110,15 +142,20 @@ export function buildResult(
     .filter((part) => part.term || part.meaning)
     .slice(0, 8);
 
-  const topDoctors = buildTopDoctors(model.topDoctors);
+  const modelTopDoctors = buildTopDoctors(model.topDoctors);
   const recommendedDepartment =
     clampText(model.recommendedDepartment, 40) ||
-    topDoctors[0]?.department ||
+    modelTopDoctors[0]?.department ||
     "가정의학과";
+  const koreanName = clampText(model.koreanName, 80) || clampText(query, 80);
+  const topDoctors =
+    modelTopDoctors.length > 0
+      ? modelTopDoctors
+      : buildFallbackTopDoctors(recommendedDepartment, koreanName);
 
   return {
     query: clampText(query, 80),
-    koreanName: clampText(model.koreanName, 80) || clampText(query, 80),
+    koreanName,
     englishTerm,
     abbreviation,
     pronunciation: clampText(model.pronunciation, 160),
