@@ -44,7 +44,7 @@ export default function SpeakButton({
     <button
       type="button"
       onClick={handleSpeak}
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${className}`}
     >
       <SpeakerIcon className="h-4 w-4" />
       <span>{speaking ? "읽는 중…" : label}</span>

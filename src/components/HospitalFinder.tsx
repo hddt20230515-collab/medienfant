@@ -140,13 +140,13 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           type="button"
           onClick={findNearby}
           disabled={busy}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 text-sm font-extrabold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:w-auto sm:flex-1"
+          className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-ink-700 to-mint-600 px-4 text-base font-extrabold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:w-auto sm:flex-1"
         >
           <LocationIcon className="h-4 w-4" />
           {buttonLabel}
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] leading-relaxed text-ink-700/50">
+      <p className="mt-2 text-sm leading-relaxed text-slate-700">
         현재 위치를 확인해 반경 {Math.round(radius / 1000)}km 안의 {department} 병원을 가까운 순서로 찾아요.
         위치 정보는 병원 검색에만 쓰이고 저장하지 않아요.
       </p>
@@ -155,10 +155,10 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
         <div className="mt-4">
           {hospitals.length > 0 ? (
             <>
-              <p className="text-[13px] font-bold text-ink-800">
+              <p className="text-base font-bold text-ink-900">
                 가까운 {department} 병원 {hospitals.length}곳
                 {totalCount > hospitals.length ? (
-                  <span className="font-medium text-ink-700/50"> · 반경 {Math.round(radius / 1000)}km 내 총 {totalCount}곳</span>
+                  <span className="font-medium text-slate-700"> · 반경 {Math.round(radius / 1000)}km 내 총 {totalCount}곳</span>
                 ) : null}
               </p>
               <ol className="mt-2.5 space-y-2.5">
@@ -171,25 +171,25 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
                       className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-[11px] font-extrabold text-white">
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-sm font-extrabold text-white">
                           {index + 1}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <h4 className="text-[15px] font-extrabold text-ink-900">
+                            <h4 className="text-lg font-extrabold text-ink-900">
                               {hospital.name}
                             </h4>
                             {distanceText ? (
-                              <span className="rounded-full bg-mint-50 px-2 py-0.5 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200">
+                              <span className="rounded-full bg-mint-50 px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
                                 {distanceText}
                               </span>
                             ) : null}
                           </div>
                           {hospital.category ? (
-                            <p className="mt-0.5 text-[11px] text-slate-400">{hospital.category}</p>
+                            <p className="mt-0.5 text-sm text-slate-700">{hospital.category}</p>
                           ) : null}
                           {hospital.address ? (
-                            <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                            <p className="mt-1 text-[15px] leading-relaxed text-slate-700">
                               {hospital.address}
                             </p>
                           ) : null}
@@ -197,7 +197,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
                             {hospital.phone && phoneHref ? (
                               <a
                                 href={`tel:${phoneHref}`}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-mint-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-mint-600 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-mint-500 px-3.5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-mint-600 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
                               >
                                 <PhoneIcon className="h-3.5 w-3.5" />
                                 전화 걸기 · {hospital.phone}
@@ -208,7 +208,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
                                 href={hospital.placeUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-mint-200 bg-white px-3 py-1.5 text-xs font-bold text-ink-700 shadow-sm transition hover:border-mint-300 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
                               >
                                 <ExternalIcon className="h-3.5 w-3.5" />
                                 카카오맵에서 위치 보기
@@ -223,13 +223,13 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
               </ol>
             </>
           ) : (
-            <div className="rounded-2xl border border-mint-200 bg-mint-50 p-4 text-sm leading-relaxed text-ink-800/80">
+            <div className="rounded-2xl border border-mint-200 bg-mint-50 p-4 text-base leading-relaxed text-ink-800">
               반경 {Math.round(radius / 1000)}km 안에 &apos;{department}&apos; 검색 결과가 없어요. 아래
               카카오맵에서 더 넓은 범위로 찾아보세요.
             </div>
           )}
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-700/50">
-            <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-slate-700">
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
             주변 병원 정보는 카카오맵 장소 검색 결과예요. 실제 진료 가능 여부·진료시간·예약은 병원에 직접
             확인하세요.
           </p>
@@ -239,19 +239,19 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
       {status === "error" ? (
         <div
           role="alert"
-          className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-[13px] leading-relaxed text-amber-950"
+          className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50 p-4 text-[15px] leading-relaxed text-amber-950"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{errorMessage}</p>
-              <p className="mt-1 text-amber-900/80">
+              <p className="mt-1 text-amber-900">
                 아래 &lsquo;{koreanName}&rsquo; 추천 진료과({department}) 지도 검색은 바로 열 수 있어요.
               </p>
               <button
                 type="button"
                 onClick={findNearby}
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-amber-700 active:scale-95"
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-sm font-bold text-white transition hover:bg-amber-700 active:scale-95"
               >
                 <RefreshIcon className="h-3.5 w-3.5" />
                 다시 시도
@@ -272,11 +272,11 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
             <LocationIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-sm font-extrabold text-ink-900 group-hover:text-ink-700">
+            <span className="flex items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
               카카오맵에서 &lsquo;{department}&rsquo; 검색
-              <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
+              <ExternalIcon className="h-4 w-4 text-slate-600" />
             </span>
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-sm text-slate-700">
               내 주변 병원 검색을 쓸 수 없을 때도 바로 이동할 수 있어요.
             </span>
           </span>

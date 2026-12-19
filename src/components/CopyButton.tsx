@@ -70,7 +70,7 @@ export default function CopyButton({
       type="button"
       onClick={handleClick}
       aria-live="polite"
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-700 focus-visible:ring-white ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-700 focus-visible:ring-white ${className}`}
     >
       {isCopied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
       <span>{isCopied ? copiedLabel : isFailed ? "복사 실패 — 길게 눌러 선택하세요" : label}</span>

@@ -2,7 +2,6 @@
 
 import {
   AlertTriangleIcon,
-  ChevronRightIcon,
   ImageIcon,
   RefreshIcon,
 } from "./icons";
@@ -36,12 +35,12 @@ export default function ImageAnalysisCard({
       className="animate-fade-up rounded-3xl border border-mint-200 bg-white p-5 shadow-sm shadow-ink-700/5 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
           <ImageIcon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-mint-600">사진으로 찾기</p>
-          <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-ink-900">
+          <p className="text-sm font-bold text-mint-700">사진으로 찾기</p>
+          <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl">
             {status === "analyzing"
               ? "사진을 분석하고 있어요"
               : status === "error"
@@ -52,9 +51,9 @@ export default function ImageAnalysisCard({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-mint-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-ink-700 transition hover:border-mint-300 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+          className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-mint-300 bg-white px-3 py-2 text-sm font-bold text-ink-800 transition hover:border-mint-500 hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
         >
-          <RefreshIcon className="h-3.5 w-3.5" />
+          <RefreshIcon className="h-4 w-4" />
           다른 사진
         </button>
       </div>
@@ -72,7 +71,7 @@ export default function ImageAnalysisCard({
 
       {status === "analyzing" ? (
         <div className="mt-4 space-y-2.5" aria-busy="true">
-          <p className="text-sm text-ink-800/70">
+          <p className="text-base leading-relaxed text-ink-800">
             사진 속 외상·피부·증상 부위를 살펴보고 있어요. 보통 몇 초 안에 끝나요…
           </p>
           <div className="h-16 animate-pulse rounded-2xl bg-mint-50" />
@@ -84,18 +83,18 @@ export default function ImageAnalysisCard({
       {status === "error" ? (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900"
+          className="mt-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-base leading-relaxed text-rose-900"
         >
-          <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+          <AlertTriangleIcon className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
           <div className="min-w-0">
             <p className="font-bold">{errorMessage || "사진을 분석하지 못했어요. 다시 시도해 주세요."}</p>
-            <p className="mt-1 text-[13px] text-rose-800">
+            <p className="mt-1 text-[15px] leading-relaxed text-rose-900">
               위 검색창에 병명을 직접 입력해도 같은 결과를 볼 수 있어요.
             </p>
             <button
               type="button"
               onClick={onReset}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-rose-700 active:scale-95"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-700 active:scale-95"
             >
               다른 사진으로 다시 시도
             </button>
@@ -106,64 +105,79 @@ export default function ImageAnalysisCard({
       {status === "done" && analysis ? (
         <div className="mt-4">
           {analysis.observation ? (
-            <div className="rounded-2xl bg-mint-50 p-3.5 ring-1 ring-mint-200">
-              <p className="text-[11px] font-bold text-ink-700">사진 소견</p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-700">{analysis.observation}</p>
+            <div className="rounded-2xl bg-mint-50 p-4 ring-1 ring-mint-200">
+              <p className="text-sm font-bold text-ink-800">사진 소견</p>
+              <p className="mt-1 text-base leading-relaxed text-slate-700">{analysis.observation}</p>
             </div>
           ) : null}
 
-          <p className="mt-4 text-[13px] font-bold text-ink-800">
-            가능성이 있는 후보 {analysis.candidates.length}개 — 하나를 누르면 전체 해설·병원·의료진 결과로 이어져요.
-          </p>
+          <div className="mt-4 flex items-start gap-3 rounded-2xl border-2 border-mint-400 bg-gradient-to-r from-mint-100 to-mint-50 p-4 shadow-sm shadow-mint-500/10">
+            <span className="text-2xl leading-none" aria-hidden="true">
+              👇
+            </span>
+            <div className="min-w-0">
+              <p className="text-base font-extrabold leading-snug text-ink-900 sm:text-lg">
+                가장 비슷한 항목을 눌러 상세 해설·병원을 확인하세요
+              </p>
+              <p className="mt-1 text-sm font-semibold leading-relaxed text-ink-800">
+                가능성이 있는 후보 {analysis.candidates.length}개예요. 항목을 탭하면 쉬운 해설, 추천 진료과,
+                주변 병원 결과로 바로 이어져요.
+              </p>
+            </div>
+          </div>
 
-          <ol className="mt-2.5 space-y-2.5">
+          <ol className="mt-3 space-y-3">
             {analysis.candidates.map((candidate, index) => (
               <li key={`${candidate.koreanName}-${index}`}>
                 <button
                   type="button"
                   onClick={() => onSelectCandidate(candidate.koreanName)}
-                  className="group w-full rounded-2xl border border-mint-200 bg-mint-50/60 p-4 text-left transition hover:border-mint-400 hover:bg-mint-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+                  className="group w-full rounded-2xl border-2 border-mint-300 bg-white p-4 text-left shadow-sm shadow-ink-700/5 transition hover:border-mint-500 hover:bg-mint-50 hover:shadow-md active:scale-[0.99] active:border-mint-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-[11px] font-extrabold text-white">
-                      {index + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-[15px] font-extrabold text-ink-900 group-hover:text-ink-700">
-                          {candidate.koreanName}
-                        </span>
-                        <span className="font-mono text-[11px] font-semibold text-slate-500">
-                          {candidate.englishTerm}
-                        </span>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-sm font-extrabold text-white">
+                        {index + 1}
                       </span>
-                      {candidate.description ? (
-                        <span className="mt-1 block text-[13px] leading-relaxed text-slate-600">
-                          {candidate.description}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          <span className="text-lg font-bold text-ink-900 group-hover:text-ink-800 sm:text-xl">
+                            {candidate.koreanName}
+                          </span>
+                          <span className="font-mono text-sm font-semibold text-slate-700">
+                            {candidate.englishTerm}
+                          </span>
                         </span>
-                      ) : null}
-                      <span className="mt-2 flex flex-wrap gap-1.5">
-                        {candidate.likelihood ? (
-                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
-                            {candidate.likelihood}
+                        {candidate.description ? (
+                          <span className="mt-1.5 block text-[15px] leading-relaxed text-slate-700 sm:text-base">
+                            {candidate.description}
                           </span>
                         ) : null}
-                        {candidate.recommendedDepartment ? (
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-ink-700 ring-1 ring-mint-200">
-                            추천 진료과 · {candidate.recommendedDepartment}
-                          </span>
-                        ) : null}
+                        <span className="mt-2 flex flex-wrap gap-1.5">
+                          {candidate.likelihood ? (
+                            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-sm font-bold text-amber-900 ring-1 ring-amber-300">
+                              {candidate.likelihood}
+                            </span>
+                          ) : null}
+                          {candidate.recommendedDepartment ? (
+                            <span className="rounded-full bg-mint-50 px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
+                              추천 진료과 · {candidate.recommendedDepartment}
+                            </span>
+                          ) : null}
+                        </span>
                       </span>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl bg-mint-500 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm shadow-mint-500/30 transition group-hover:bg-mint-600 group-active:bg-mint-700">
+                      선택해서 보기 →
                     </span>
-                    <ChevronRightIcon className="mt-1 h-4 w-4 shrink-0 text-ink-700/40 transition group-hover:translate-x-0.5 group-hover:text-mint-600" />
                   </div>
                 </button>
               </li>
             ))}
           </ol>
 
-          <p className="mt-4 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
-            <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+          <p className="mt-4 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             {analysis.disclaimer || IMAGE_ANALYSIS_DISCLAIMER}
           </p>
         </div>

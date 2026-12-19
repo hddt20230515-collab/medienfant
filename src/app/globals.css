@@ -43,6 +43,11 @@
   }
 
   body {
+    /* 부모님·일반 사용자도 읽기 편하도록 기본 글자 크기와 진한 글자색을 보장 */
+    color: var(--color-ink-900);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
     /* 아이를 둔 부모가 편안함과 신뢰감을 느끼는 부드러운 민트 배경 */
     background-color: #f0fdfa;
     background-image:
@@ -58,6 +63,12 @@
   ::selection {
     background-color: #99f6e4;
     color: #0b3a45;
+  }
+
+  /* 입력창 안내 문구도 흐리지 않게 진한 회색으로 표시 */
+  ::placeholder {
+    color: #475569;
+    opacity: 1;
   }
 
   /* iOS 사파리에서 search input 기본 모양 제거 */

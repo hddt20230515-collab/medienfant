@@ -2,7 +2,7 @@
 export default function ResultSkeleton({ query }: { query: string }) {
   return (
     <div className="space-y-5" aria-busy="true">
-      <p className="text-center text-sm text-ink-800/70">
+      <p className="text-center text-base font-medium text-ink-800">
         <span className="font-bold text-mint-600">&apos;{query}&apos;</span> 정보를
         찾고 있어요…
       </p>
