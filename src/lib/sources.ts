@@ -344,6 +344,38 @@ export function isAllowedSourceUrl(rawUrl: string, def: SourceDef): boolean {
   }
 }
 
+/**
+ * 특정 질환·주제 글이 아니라 기관 홈(루트 경로)이나 홈페이지 주소만 가리키는 URL 인지.
+ * 이런 주소는 '글 바로 보기'로 내보내지 않고 도메인 검색 폴백으로 돌린다.
+ */
+export function isSourceHomeUrl(rawUrl: string, def: SourceDef): boolean {
+  try {
+    const url = new URL(rawUrl);
+    const path = url.pathname.replace(/\/+$/, "");
+    if (!path) return true;
+    try {
+      const home = new URL(def.homeUrl);
+      const homePath = home.pathname.replace(/\/+$/, "");
+      if (
+        url.hostname.toLowerCase() === home.hostname.toLowerCase() &&
+        path.toLowerCase() === homePath.toLowerCase()
+      ) {
+        return true;
+      }
+    } catch {
+      // homeUrl 파싱 실패는 무시
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** 직접 링크로 내보내도 되는 '특정 글' 공식 URL 인지 (도메인 + 홈 아님) */
+export function isDirectSourceUrl(rawUrl: string, def: SourceDef): boolean {
+  return isAllowedSourceUrl(rawUrl, def) && !isSourceHomeUrl(rawUrl, def);
+}
+
 /* ------------------------------------------------------------------ */
 /* 진료과별 권위 기관 카탈로그                                            */
 /* ------------------------------------------------------------------ */

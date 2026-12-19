@@ -1,4 +1,4 @@
-import { PUBMED_SOURCE_ID, SOURCE_DEF_BY_ID, isAllowedSourceUrl } from "./sources";
+import { PUBMED_SOURCE_ID, SOURCE_DEF_BY_ID, isDirectSourceUrl } from "./sources";
 import type { SourceCard } from "./types";
 
 /**
@@ -242,7 +242,7 @@ export async function verifySourceCards(
       }
 
       const def = SOURCE_DEF_BY_ID[card.id];
-      if (!def || !isAllowedSourceUrl(card.url, def)) {
+      if (!def || !isDirectSourceUrl(card.url, def)) {
         return { ...card, url: card.searchUrl, isSearchFallback: true };
       }
 

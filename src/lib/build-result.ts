@@ -3,7 +3,7 @@ import {
   PUBMED_SOURCE_ID,
   SOURCE_DEF_BY_ID,
   getDepartmentSourceIds,
-  isAllowedSourceUrl,
+  isDirectSourceUrl,
   isSourceId,
 } from "./sources";
 import {
@@ -147,7 +147,7 @@ export function buildSourceCards(
     const fromModel = tipById.get(id);
     const searchUrl = def.searchUrl(englishTerm);
     const modelUrl = fromModel?.url ?? "";
-    const hasDirectUrl = isAllowedSourceUrl(modelUrl, def);
+    const hasDirectUrl = isDirectSourceUrl(modelUrl, def);
     return {
       id: def.id,
       name: def.name,
