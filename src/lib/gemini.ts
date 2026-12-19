@@ -12,8 +12,15 @@ import type {
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const DEFAULT_GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const REQUEST_TIMEOUT_MS = 20_000;
-const IMAGE_REQUEST_TIMEOUT_MS = 25_000;
+
+// Vercel 라우트 maxDuration=30초 안에서 1차 시도 + 대기 + 재시도 1회가 끝나도록
+// 전체 예산을 25초로 잡고, 한 번의 시도는 최대 12초까지만 기다린다.
+// (12초 + 0.5초 대기 + 12초 = 24.5초)
+const TOTAL_ATTEMPT_BUDGET_MS = 25_000;
+const ATTEMPT_TIMEOUT_MS = 12_000;
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 500;
+const MIN_ATTEMPT_TIMEOUT_MS = 1_000;
 
 /** Gemini REST 기본 주소. 사내 프록시 등이 필요하면 GEMINI_API_BASE_URL 로 바꿀 수 있다. */
 function getGeminiApiBase(): string {
@@ -26,18 +33,22 @@ export class GeminiError extends Error {
   readonly code: ApiErrorCode;
   readonly httpStatus: number;
   readonly suggestions?: string[];
+  /** 일시적 오류라 자동 재시도해 볼 만한 오류인지 (내부용, API 응답에는 포함하지 않음) */
+  readonly retryable: boolean;
 
   constructor(
     code: ApiErrorCode,
     message: string,
     httpStatus: number,
     suggestions?: string[],
+    retryable = false,
   ) {
     super(message);
     this.name = "GeminiError";
     this.code = code;
     this.httpStatus = httpStatus;
     this.suggestions = suggestions;
+    this.retryable = retryable;
   }
 }
 
@@ -271,11 +282,51 @@ function mapHttpError(status: number, apiMessage: string): GeminiError {
       502,
     );
   }
+  // 500·502·503·504 등 서버 쪽 일시적 오류만 재시도 대상으로 둔다.
   return new GeminiError(
     "UPSTREAM_ERROR",
     "AI 응답을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     502,
+    undefined,
+    status >= 500 && status <= 599,
   );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * 일시적 오류(TIMEOUT·BAD_RESPONSE·5xx/네트워크 UPSTREAM_ERROR)가 나면
+ * 잠시(500ms) 쉬었다가 전체 25초 예산 안에서 최대 1회 자동 재시도한다.
+ * INVALID_API_KEY·MISSING_API_KEY·RATE_LIMITED·BLOCKED 등은 throw 된 그대로 끝난다.
+ */
+async function withGeminiRetry<T>(
+  runAttempt: (timeoutMs: number) => Promise<T>,
+): Promise<T> {
+  const deadline = Date.now() + TOTAL_ATTEMPT_BUDGET_MS;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    const timeoutMs = Math.max(1, Math.min(ATTEMPT_TIMEOUT_MS, deadline - Date.now()));
+    try {
+      return await runAttempt(timeoutMs);
+    } catch (error) {
+      lastError = error;
+      const isTransient = error instanceof GeminiError && error.retryable;
+      if (!isTransient || attempt >= MAX_ATTEMPTS) throw error;
+
+      // 대기 후에도 최소한의 시도 시간이 남지 않으면 재시도하지 않는다.
+      if (deadline - Date.now() - RETRY_DELAY_MS < MIN_ATTEMPT_TIMEOUT_MS) throw error;
+
+      console.warn(
+        `[medienfant] Gemini transient error (${error.code}) on attempt ${attempt}/${MAX_ATTEMPTS}; retrying in ${RETRY_DELAY_MS}ms`,
+      );
+      await sleep(RETRY_DELAY_MS);
+    }
+  }
+
+  throw lastError;
 }
 
 interface GeminiJsonRequest {
@@ -348,6 +399,8 @@ async function requestGeminiJson(
         "TIMEOUT",
         "AI 응답이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.",
         504,
+        undefined,
+        true,
       );
     }
     console.error("[medienfant] Gemini fetch failed:", error);
@@ -355,6 +408,8 @@ async function requestGeminiJson(
       "UPSTREAM_ERROR",
       "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
       502,
+      undefined,
+      true,
     );
   } finally {
     clearTimeout(timer);
@@ -381,6 +436,8 @@ async function requestGeminiJson(
       "BAD_RESPONSE",
       "AI 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
       502,
+      undefined,
+      true,
     );
   }
 
@@ -421,6 +478,8 @@ async function requestGeminiJson(
       "BAD_RESPONSE",
       "AI 응답이 비어 있어요. 잠시 후 다시 시도해 주세요.",
       502,
+      undefined,
+      true,
     );
   }
 
@@ -442,6 +501,8 @@ async function requestGeminiJson(
       "BAD_RESPONSE",
       "AI 응답 형식이 올바르지 않아요. 잠시 후 다시 시도해 주세요.",
       502,
+      undefined,
+      true,
     );
   }
 
@@ -462,30 +523,34 @@ export async function callGeminiForDisease(
   query: string,
   webSnippets?: string,
 ): Promise<{ output: ModelOutput; model: string }> {
-  const { parsed, model } = await requestGeminiJson({
-    systemInstruction: SYSTEM_PROMPT,
-    parts: [
-      {
-        text: buildDiseaseUserPrompt(query, webSnippets),
-      },
-    ],
-    schema: RESPONSE_SCHEMA,
-    temperature: 0.35,
-    maxOutputTokens: 8192,
-    timeoutMs: REQUEST_TIMEOUT_MS,
+  return withGeminiRetry(async (timeoutMs) => {
+    const { parsed, model } = await requestGeminiJson({
+      systemInstruction: SYSTEM_PROMPT,
+      parts: [
+        {
+          text: buildDiseaseUserPrompt(query, webSnippets),
+        },
+      ],
+      schema: RESPONSE_SCHEMA,
+      temperature: 0.35,
+      maxOutputTokens: 8192,
+      timeoutMs,
+    });
+
+    const output = normalizeModelOutput(parsed);
+
+    if (output.recognized && (!output.koreanName || !output.englishTerm)) {
+      throw new GeminiError(
+        "BAD_RESPONSE",
+        "AI가 병명을 정리하지 못했어요. 다른 병명으로 다시 시도해 주세요.",
+        502,
+        undefined,
+        true,
+      );
+    }
+
+    return { output, model };
   });
-
-  const output = normalizeModelOutput(parsed);
-
-  if (output.recognized && (!output.koreanName || !output.englishTerm)) {
-    throw new GeminiError(
-      "BAD_RESPONSE",
-      "AI가 병명을 정리하지 못했어요. 다른 병명으로 다시 시도해 주세요.",
-      502,
-    );
-  }
-
-  return { output, model };
 }
 
 /** 사진(base64)을 Gemini 멀티모달 호출로 분석해 후보 리스트(ImageAnalysisOutput)를 돌려준다. */
@@ -493,26 +558,28 @@ export async function callGeminiForImage(
   mimeType: string,
   base64Data: string,
 ): Promise<{ analysis: ImageAnalysisOutput; model: string }> {
-  const { parsed, model } = await requestGeminiJson({
-    systemInstruction: IMAGE_SYSTEM_PROMPT,
-    parts: [
-      {
-        text: "첨부된 사진을 규칙에 맞게 분석해 JSON만 출력하세요.",
-      },
-      {
-        inlineData: {
-          mimeType,
-          data: base64Data,
+  return withGeminiRetry(async (timeoutMs) => {
+    const { parsed, model } = await requestGeminiJson({
+      systemInstruction: IMAGE_SYSTEM_PROMPT,
+      parts: [
+        {
+          text: "첨부된 사진을 규칙에 맞게 분석해 JSON만 출력하세요.",
         },
-      },
-    ],
-    schema: IMAGE_RESPONSE_SCHEMA,
-    temperature: 0.2,
-    maxOutputTokens: 4096,
-    timeoutMs: IMAGE_REQUEST_TIMEOUT_MS,
-  });
+        {
+          inlineData: {
+            mimeType,
+            data: base64Data,
+          },
+        },
+      ],
+      schema: IMAGE_RESPONSE_SCHEMA,
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+      timeoutMs,
+    });
 
-  return { analysis: normalizeImageAnalysis(parsed), model };
+    return { analysis: normalizeImageAnalysis(parsed), model };
+  });
 }
 
 /* ------------------------------------------------------------------ */
