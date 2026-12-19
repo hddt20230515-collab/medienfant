@@ -20,6 +20,11 @@ export const metadata: Metadata = {
     "명의",
   ],
   applicationName: "메디앙팡 MediEnfant",
+  appleWebApp: {
+    capable: true,
+    title: "메디앙팡",
+    statusBarStyle: "default",
+  },
   robots: { index: true, follow: true },
 };
 
