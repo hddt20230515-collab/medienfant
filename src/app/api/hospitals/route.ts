@@ -110,7 +110,23 @@ async function searchKakaoHospitals(
   const endpoint = `${KAKAO_KEYWORD_URL}?query=${encodeURIComponent(query)}&x=${encodeURIComponent(
     String(lng),
   )}&y=${encodeURIComponent(String(lat))}&radius=${radius}&category_group_code=${HOSPITAL_CATEGORY_GROUP_CODE}&sort=distance&size=${SEARCH_SIZE}`;
+  return requestKakaoKeyword(apiKey, endpoint);
+}
 
+/** 지역명 키워드 검색 1회 호출 (좌표 없이 질의어 + 병원 카테고리 HP8). */
+async function searchKakaoHospitalsByRegion(
+  apiKey: string,
+  query: string,
+): Promise<KakaoSearchOutcome> {
+  const endpoint = `${KAKAO_KEYWORD_URL}?query=${encodeURIComponent(query)}&category_group_code=${HOSPITAL_CATEGORY_GROUP_CODE}&size=${SEARCH_SIZE}`;
+  return requestKakaoKeyword(apiKey, endpoint);
+}
+
+/** 카카오 로컬 키워드 검색 엔드포인트를 호출해 병원 목록으로 정리한다. */
+async function requestKakaoKeyword(
+  apiKey: string,
+  endpoint: string,
+): Promise<KakaoSearchOutcome> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), KAKAO_TIMEOUT_MS);
 
@@ -228,32 +244,45 @@ async function searchKakaoHospitals(
 
 /**
  * GET /api/hospitals?lat=37.5665&lng=126.9780&department=이비인후과
- * 카카오 로컬 키워드 검색 API(병원 카테고리 HP8) 로 현재 위치 반경 5km 내 {진료과} 병원을 찾는다.
- * - 진료과 결과가 0건이면 반경 10km로 한 번만 자동 확장 재검색한다.
- * - 응급의학과·응급실 검색은 응급의학과 결과가 2건 미만이면 응급실 키워드로 10km까지 재검색한다.
+ * GET /api/hospitals?region=송도&department=피부과
+ * 카카오 로컬 키워드 검색 API(병원 카테고리 HP8)로 병원을 찾는다.
+ * - lat/lng: 현재 위치 반경 5km 내 {진료과} 병원을 가까운 순서로 찾고, 0건이면 반경 10km로 한 번만 확장한다.
+ * - region: "{region} {진료과}" 키워드로 찾는다. 응급의학과는 결과가 적으면 "{region} 응급실"로 폴백한다.
+ * - 응급의학과·응급실 검색은 응급의학과 결과가 2건 미만이면 응급실 키워드로 재검색한다.
  */
 export async function GET(request: NextRequest): Promise<NextResponse<HospitalsApiResponse>> {
   const params = request.nextUrl.searchParams;
   const latRaw = params.get("lat");
   const lngRaw = params.get("lng");
+  const region = (params.get("region") ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
   const department = (params.get("department") ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+  const hasRegion = region.length > 0;
 
-  const lat = Number(latRaw);
-  const lng = Number(lngRaw);
-  if (
-    !latRaw ||
-    !lngRaw ||
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lng) ||
-    lat < -90 ||
-    lat > 90 ||
-    lng < -180 ||
-    lng > 180
-  ) {
-    return errorResponse(
-      { code: "INVALID_INPUT", message: "현재 위치 좌표가 올바르지 않아요." },
-      400,
-    );
+  if (hasRegion) {
+    if ([...region].length > 40 || !DEPARTMENT_RE.test(region) || !HAS_LETTER.test(region)) {
+      return errorResponse(
+        { code: "INVALID_INPUT", message: "검색할 지역명을 확인해 주세요." },
+        400,
+      );
+    }
+  } else {
+    const lat = Number(latRaw);
+    const lng = Number(lngRaw);
+    if (
+      !latRaw ||
+      !lngRaw ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
+      return errorResponse(
+        { code: "INVALID_INPUT", message: "현재 위치 좌표나 지역명이 올바르지 않아요." },
+        400,
+      );
+    }
   }
 
   if (!department || [...department].length > 40 || !DEPARTMENT_RE.test(department) || !HAS_LETTER.test(department)) {
@@ -276,6 +305,45 @@ export async function GET(request: NextRequest): Promise<NextResponse<HospitalsA
   }
 
   const isEmergency = department === EMERGENCY_DEPARTMENT || department === EMERGENCY_ROOM_KEYWORD;
+
+  // ── 지역명 검색: "{region} {진료과}" 키워드 조회 ──
+  if (hasRegion) {
+    const primaryQuery = `${region} ${isEmergency ? EMERGENCY_DEPARTMENT : department}`;
+    const primary = await searchKakaoHospitalsByRegion(apiKey, primaryQuery);
+    if (!primary.ok) return primary.response;
+
+    let regionChosen: KakaoSearchSuccess = primary;
+
+    // 응급의학과는 결과가 2건 미만이면 "{region} 응급실" 키워드로 폴백한다.
+    if (isEmergency && primary.hospitals.length < EMERGENCY_MIN_RESULTS) {
+      const fallback = await searchKakaoHospitalsByRegion(
+        apiKey,
+        `${region} ${EMERGENCY_ROOM_KEYWORD}`,
+      );
+      if (fallback.ok) {
+        if (fallback.hospitals.length > primary.hospitals.length) {
+          regionChosen = fallback;
+        }
+      } else if (primary.hospitals.length === 0) {
+        return fallback.response;
+      }
+    }
+
+    return jsonResponse(
+      {
+        ok: true,
+        department,
+        radius: 0,
+        region,
+        totalCount: regionChosen.totalCount,
+        hospitals: regionChosen.hospitals,
+      },
+      200,
+    );
+  }
+
+  const lat = Number(latRaw);
+  const lng = Number(lngRaw);
 
   let chosen: KakaoSearchSuccess | null = null;
   let usedRadius = SEARCH_RADIUS_METERS;

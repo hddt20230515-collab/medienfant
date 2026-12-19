@@ -16,6 +16,9 @@ export default function Disclaimer({ text }: DisclaimerProps) {
           <div className="text-[15px] leading-relaxed sm:text-base">
             <p className="text-base font-extrabold">꼭 읽어 주세요 · 의학적 면책 안내</p>
             <p className="mt-1">{text || DISCLAIMER_TEXT}</p>
+            <p className="mt-2 rounded-xl bg-amber-100/80 px-3 py-2 text-sm font-semibold leading-relaxed text-amber-950">
+              본문의 쉬운 해설·식단 안내는 AI 참고 정보이며, 하단 해외 전문 자료는 추가 확인을 위한 외부 연결 링크입니다.
+            </p>
           </div>
         </div>
         <p className="mt-4 text-center text-sm leading-relaxed text-slate-700">

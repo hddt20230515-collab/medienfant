@@ -126,6 +126,11 @@ export default function ImageAnalysisCard({
             </div>
           </div>
 
+          <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-amber-50 px-3 py-2.5 text-sm font-bold leading-relaxed text-amber-900 ring-1 ring-amber-200">
+            <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            병명 후보 참고용이며, 정확한 진단은 의료진 진료를 받으세요.
+          </p>
+
           <ol className="mt-3 space-y-3">
             {analysis.candidates.map((candidate, index) => (
               <li key={`${candidate.koreanName}-${index}`}>

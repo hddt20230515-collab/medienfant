@@ -174,7 +174,7 @@ export interface MediMapResult {
   recommendedDepartment: string;
   /** 추천 진료과 기반 카카오맵 검색 링크 */
   departmentLinks: DepartmentLinks;
-  /** 참고용 국내 주요 의료진 Top 5 */
+  /** 참고용 국내 주요 대학병원 의료진 */
   topDoctors: TopDoctor[];
   /** 회복에 도움 되는 음식·과일·식단과 피해야 할 음식 안내 */
   dietGuide: DietGuide;
@@ -266,7 +266,10 @@ export type HospitalsApiResponse =
   | {
       ok: true;
       department: string;
+      /** 현재 위치(lat/lng) 검색 시 반경(m). 지역명 검색 시 0 */
       radius: number;
+      /** 지역명으로 검색한 경우 입력한 지역명 */
+      region?: string;
       totalCount: number;
       hospitals: Hospital[];
     }
@@ -279,4 +282,4 @@ export const IMAGE_ANALYSIS_DISCLAIMER =
   "AI 사진 분석은 참고용이며 응급/외상은 반드시 전문의 진료를 받으세요.";
 
 export const TOP_DOCTORS_DISCLAIMER =
-  "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요.";
+  "AI 요약 기반 참고 정보이며, 실제 소속·전문 분야·진료 일정은 각 병원 공식 페이지에서 확인해 주세요.";

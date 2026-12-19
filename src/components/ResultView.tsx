@@ -106,7 +106,7 @@ const CHAPTER_TABS: Array<{
 }> = [
   { id: "chapter-1", num: "01", label: "질환설명", chapter: 1 },
   { id: "chapter-2", num: "02", label: "병원찾기", chapter: 2 },
-  { id: "chapter-3", num: "03", label: "명의", chapter: 3 },
+  { id: "chapter-3", num: "03", label: "의료진", chapter: 3 },
   { id: "chapter-4", num: "04", label: "식단·팁", chapter: 4 },
   { id: "chapter-5", num: "05", label: "해외자료", chapter: 5 },
 ];
@@ -580,6 +580,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             ) : null}
           </div>
 
+          {/* 상단 한 줄 면책 배지 — 질환명 바로 아래에 콤팩트하게 표시 */}
+          <p
+            role="note"
+            className="mt-2 inline-flex max-w-full items-start gap-1.5 rounded-xl bg-white/90 px-2.5 py-1.5 text-[13px] font-bold leading-snug text-ink-800 ring-1 ring-amber-200"
+          >
+            <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+            <span>본 안내는 의료 진단이 아닌 참고 정보입니다 · 응급 시 119 / 보건복지상담 129</span>
+          </p>
+
           {wasCorrected ? (
             <p className="mt-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-ink-700 ring-1 ring-inset ring-mint-300">
@@ -713,12 +722,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         />
       </ChapterSection>
 
-      {/* ── 03 명의 (국내 주요 의료진 Top 5) ───────────────────────── */}
+      {/* ── 03 의료진 (주요 대학병원 · EBS 〈명의〉 참고) ───────────── */}
       <ChapterSection
         id="chapter-3"
         chapter={3}
-        title="명의"
-        desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
+        title="주요 대학병원 · EBS 〈명의〉 참고"
+        desc="AI 요약 기반 참고 정보이며, 실제 소속·전문 분야·진료 일정은 각 병원 공식 페이지에서 확인해 주세요."
         icon={<HospitalIcon className="h-5 w-5 text-violet-700" />}
       >
         {/* EBS 〈명의〉 영상 바로 보기 — 실제 공식 영상이 확인된 경우에만 렌더링 */}
@@ -758,7 +767,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-sm shadow-violet-600/25">
             <HospitalIcon className="h-5 w-5" />
           </span>
-          국내 주요 의료진 Top 5
+          주요 대학병원 의료진 참고 목록
         </h3>
 
         {result.topDoctors.length > 0 ? (
@@ -771,9 +780,10 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
                 >
                   <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-ink-700 text-sm font-extrabold text-white shadow-sm">
-                      {index + 1}
-                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-gradient-to-br from-violet-500 to-ink-700"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <h4 className="text-lg font-extrabold text-ink-900">{doctor.name}</h4>
@@ -1042,7 +1052,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           <SectionHeading
             icon={<GlobeIcon className="h-5 w-5" />}
             title="해외 전문 자료"
-            desc="관련글을 더 확인해 보세요"
+            desc="추가 확인을 위한 외부 연결 링크예요"
           />
 
           <div className="mt-4 grid gap-3">

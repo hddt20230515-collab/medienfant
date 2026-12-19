@@ -20,6 +20,7 @@ import {
   PhotoIcon,
   RefreshIcon,
   SearchIcon,
+  ShieldIcon,
   SparklesIcon,
 } from "./icons";
 
@@ -562,6 +563,15 @@ export default function MediMapApp({
                   사진 올리기
                 </button>
               </div>
+
+              {/* 사진 개인정보·전송 고지 */}
+              <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-ink-800">
+                <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
+                <span>
+                  올리신 사진은 AI 분석을 위해 Google Gemini로 일시 전송되며 서버에 저장하지
+                  않습니다. 얼굴·이름표 등 개인정보가 보이지 않게 가려 주세요.
+                </span>
+              </p>
             </div>
           </div>
 
