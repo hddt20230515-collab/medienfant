@@ -192,6 +192,29 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
 
   return (
     <div className="mt-4">
+      {/* 달빛어린이병원 (야간·휴일 소아진료) 바로가기 */}
+      <div className="mb-3">
+        <a
+          href={MOONLIGHT_HOSPITAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex items-start gap-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-amber-50 p-4 transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 ring-1 ring-indigo-200">
+            <HospitalIcon className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
+              🌙 달빛어린이병원 (야간·휴일 소아진료)
+              <ExternalIcon className="h-4 w-4 text-slate-600" />
+            </span>
+            <span className="mt-1 block text-sm text-slate-700">
+              야간·휴일에 아이가 갑자기 아플 때 진료 가능한 달빛어린이병원을 보건복지부 안내에서 확인해요.
+            </span>
+          </span>
+        </a>
+      </div>
+
       {/* 위치 정보 활용 안내 (위치 권한 버튼 위) */}
       <p className="mb-2 flex items-start gap-1.5 text-sm font-semibold leading-relaxed text-ink-800">
         <LocationIcon className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
@@ -379,29 +402,6 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           </div>
         </div>
       ) : null}
-
-      {/* 달빛어린이병원 (야간·휴일 소아진료) 바로가기 */}
-      <div className="mt-4">
-        <a
-          href={MOONLIGHT_HOSPITAL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex items-start gap-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-amber-50 p-4 transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 ring-1 ring-indigo-200">
-            <HospitalIcon className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
-              🌙 달빛어린이병원 (야간·휴일 소아진료)
-              <ExternalIcon className="h-4 w-4 text-slate-600" />
-            </span>
-            <span className="mt-1 block text-sm text-slate-700">
-              야간·휴일에 아이가 갑자기 아플 때 진료 가능한 달빛어린이병원을 보건복지부 안내에서 확인해요.
-            </span>
-          </span>
-        </a>
-      </div>
 
       <div className="mt-4">
         <a
