@@ -248,7 +248,149 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </div>
       </section>
 
-      {/* ── 2. 🥗 음식 · 과일 · 식단 & 생활 관리 ───────────────────── */}
+      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
+      <section className={CARD}>
+        <SectionHeading
+          icon={<LocationIcon className="h-5 w-5" />}
+          title="진료받을 곳"
+          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
+        />
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-ink-800">추천 진료과</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-ink-700 to-mint-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm shadow-ink-700/15">
+            <HospitalIcon className="h-4 w-4" />
+            {result.recommendedDepartment}
+          </span>
+        </div>
+
+        <HospitalFinder
+          department={result.recommendedDepartment}
+          koreanName={result.koreanName}
+          links={result.departmentLinks}
+        />
+      </section>
+
+      {/* ── 3. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
+      <section className={CARD}>
+        <SectionHeading
+          icon={<HospitalIcon className="h-5 w-5" />}
+          title={"국내 주요 의료진 Top 5 : '명의'"}
+          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
+        />
+
+        {/* EBS 〈명의〉 유튜브 영상 바로가기 (섹션 상단 강조 버튼) */}
+        <a
+          href={buildEbsMyeongUiUrl(result.koreanName)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`EBS 명의 ${result.koreanName} 유튜브 영상 보기`}
+          className="group mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-red-200">
+            <YouTubeIcon className="h-7 w-7 text-red-600" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-base font-extrabold text-ink-900 group-hover:text-ink-700 sm:text-lg">
+              EBS 〈명의〉 &lsquo;{result.koreanName}&rsquo; 유튜브 영상 보기
+              <ExternalIcon className="h-4 w-4 text-ink-700/70" />
+            </span>
+            <span className="mt-1 block text-sm leading-relaxed text-slate-700">
+              EBS 〈명의〉가 이 병명을 다룬 방송 영상을 유튜브에서 찾아볼 수 있어요.
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-600/25 transition group-hover:bg-red-700">
+            <YouTubeIcon className="h-4 w-4" />
+            유튜브에서 보기
+          </span>
+        </a>
+
+        {result.topDoctors.length > 0 ? (
+          <ol className="mt-4 space-y-3">
+            {result.topDoctors.map((doctor, index) => {
+              const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
+              return (
+                <li
+                  key={`${doctor.name}-${doctor.hospital}-${index}`}
+                  className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-sm font-extrabold text-white shadow-sm">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <h3 className="text-lg font-extrabold text-ink-900">{doctor.name}</h3>
+                        <span className="text-sm font-bold text-ink-800">{doctor.hospital}</span>
+                        {doctor.department ? (
+                          <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
+                            {doctor.department}
+                          </span>
+                        ) : null}
+                      </div>
+                      {doctor.specialty ? (
+                        <p className="mt-1 text-[15px] leading-relaxed text-slate-700">
+                          <span className="font-bold text-ink-800">전문분야 · </span>
+                          {doctor.specialty}
+                        </p>
+                      ) : null}
+                      {doctor.reason ? (
+                        <p className="mt-1 text-[15px] leading-relaxed text-slate-700">
+                          {doctor.reason}
+                        </p>
+                      ) : null}
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <a
+                          href={buildNaverSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 네이버 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <GlobeIcon className="h-3.5 w-3.5 text-mint-600" />
+                          네이버에서 검색
+                        </a>
+                        <a
+                          href={buildGoogleSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 구글 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <ExternalIcon className="h-3.5 w-3.5 text-ink-500" />
+                          구글에서 검색
+                        </a>
+                        <a
+                          href={buildEbsMyeongUiDoctorUrl(doctor.hospital, doctor.name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} EBS 명의 유튜브 검색`}
+                          className={YOUTUBE_SMALL_LINK}
+                        >
+                          <YouTubeIcon className="h-3.5 w-3.5 text-red-600" />
+                          유튜브
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
+            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
+            {result.recommendedDepartment}) 병원을 찾아보세요.
+          </p>
+        )}
+
+        <p className="mt-3 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3.5 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
+          <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          {TOP_DOCTORS_DISCLAIMER}
+        </p>
+      </section>
+
+      {/* ── 4. 🥗 음식 · 과일 · 식단 & 생활 관리 ───────────────────── */}
       {hasDietGuide ? (
         <section
           className="overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
@@ -396,148 +538,6 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </div>
         </section>
       ) : null}
-
-      {/* ── 3. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<LocationIcon className="h-5 w-5" />}
-          title="진료받을 곳"
-          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
-        />
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-ink-800">추천 진료과</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-ink-700 to-mint-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm shadow-ink-700/15">
-            <HospitalIcon className="h-4 w-4" />
-            {result.recommendedDepartment}
-          </span>
-        </div>
-
-        <HospitalFinder
-          department={result.recommendedDepartment}
-          koreanName={result.koreanName}
-          links={result.departmentLinks}
-        />
-      </section>
-
-      {/* ── 4. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
-      <section className={CARD}>
-        <SectionHeading
-          icon={<HospitalIcon className="h-5 w-5" />}
-          title={"국내 주요 의료진 Top 5 : '명의'"}
-          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
-        />
-
-        {/* EBS 〈명의〉 유튜브 영상 바로가기 (섹션 상단 강조 버튼) */}
-        <a
-          href={buildEbsMyeongUiUrl(result.koreanName)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`EBS 명의 ${result.koreanName} 유튜브 영상 보기`}
-          className="group mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-mint-300 bg-gradient-to-r from-mint-50 via-mint-50/70 to-white p-4 shadow-sm shadow-ink-700/5 transition hover:border-mint-400 hover:shadow-md sm:flex-nowrap sm:gap-4"
-        >
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ring-1 ring-red-200">
-            <YouTubeIcon className="h-7 w-7 text-red-600" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-base font-extrabold text-ink-900 group-hover:text-ink-700 sm:text-lg">
-              EBS 〈명의〉 &lsquo;{result.koreanName}&rsquo; 유튜브 영상 보기
-              <ExternalIcon className="h-4 w-4 text-ink-700/70" />
-            </span>
-            <span className="mt-1 block text-sm leading-relaxed text-slate-700">
-              EBS 〈명의〉가 이 병명을 다룬 방송 영상을 유튜브에서 찾아볼 수 있어요.
-            </span>
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-red-600/25 transition group-hover:bg-red-700">
-            <YouTubeIcon className="h-4 w-4" />
-            유튜브에서 보기
-          </span>
-        </a>
-
-        {result.topDoctors.length > 0 ? (
-          <ol className="mt-4 space-y-3">
-            {result.topDoctors.map((doctor, index) => {
-              const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
-              return (
-                <li
-                  key={`${doctor.name}-${doctor.hospital}-${index}`}
-                  className="rounded-2xl border border-mint-200 bg-mint-50/60 p-4"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-ink-700 to-mint-600 text-sm font-extrabold text-white shadow-sm">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <h3 className="text-lg font-extrabold text-ink-900">{doctor.name}</h3>
-                        <span className="text-sm font-bold text-ink-800">{doctor.hospital}</span>
-                        {doctor.department ? (
-                          <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300">
-                            {doctor.department}
-                          </span>
-                        ) : null}
-                      </div>
-                      {doctor.specialty ? (
-                        <p className="mt-1 text-[15px] leading-relaxed text-slate-700">
-                          <span className="font-bold text-ink-800">전문분야 · </span>
-                          {doctor.specialty}
-                        </p>
-                      ) : null}
-                      {doctor.reason ? (
-                        <p className="mt-1 text-[15px] leading-relaxed text-slate-700">
-                          {doctor.reason}
-                        </p>
-                      ) : null}
-                      <div className="mt-2.5 flex flex-wrap gap-2">
-                        <a
-                          href={buildNaverSearchUrl(searchQuery)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} 네이버 검색`}
-                          className={SMALL_LINK}
-                        >
-                          <GlobeIcon className="h-3.5 w-3.5 text-mint-600" />
-                          네이버에서 검색
-                        </a>
-                        <a
-                          href={buildGoogleSearchUrl(searchQuery)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} 구글 검색`}
-                          className={SMALL_LINK}
-                        >
-                          <ExternalIcon className="h-3.5 w-3.5 text-ink-500" />
-                          구글에서 검색
-                        </a>
-                        <a
-                          href={buildEbsMyeongUiDoctorUrl(doctor.hospital, doctor.name)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${doctor.hospital} ${doctor.name} EBS 명의 유튜브 검색`}
-                          className={YOUTUBE_SMALL_LINK}
-                        >
-                          <YouTubeIcon className="h-3.5 w-3.5 text-red-600" />
-                          유튜브
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <p className="mt-4 rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
-            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
-            {result.recommendedDepartment}) 병원을 찾아보세요.
-          </p>
-        )}
-
-        <p className="mt-3 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3.5 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-200">
-          <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          {TOP_DOCTORS_DISCLAIMER}
-        </p>
-      </section>
 
       {/* ── 5. 이미지 · 의학 다이어그램 ──────────────────────────── */}
       <section className={CARD}>
