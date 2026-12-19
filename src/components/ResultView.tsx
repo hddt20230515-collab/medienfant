@@ -9,9 +9,7 @@ import {
   TOP_DOCTORS_DISCLAIMER,
   type MediMapResult,
 } from "@/lib/types";
-import CopyButton from "./CopyButton";
 import HospitalFinder from "./HospitalFinder";
-import SpeakButton from "./SpeakButton";
 import {
   BookOpenIcon,
   CheckIcon,
@@ -27,9 +25,6 @@ import {
   YouTubeIcon,
   AlertTriangleIcon,
 } from "./icons";
-
-const HERO_BUTTON =
-  "bg-white/15 text-white ring-1 ring-inset ring-white/25 hover:bg-white/25 focus-visible:ring-white";
 
 const STEP_BADGE =
   "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-white";
@@ -75,7 +70,6 @@ function SectionHeading({
 
 export default function ResultView({ result }: { result: MediMapResult }) {
   const isExample = result.meta.origin === "example";
-  const { abbreviation } = result;
 
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
@@ -90,6 +84,17 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             title="쉬운 한국어 해설"
             desc="① 한눈에 보는 쉬운 요약 → ② 진료 전 핵심 체크포인트 & 의사에게 물어볼 질문 리스트 순서로 읽어 보세요."
           />
+
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <p className="text-2xl font-extrabold tracking-tight text-ink-900">
+              {result.koreanName}
+            </p>
+            {result.oneLiner ? (
+              <p className="text-base font-semibold leading-relaxed text-ink-800">
+                {result.oneLiner}
+              </p>
+            ) : null}
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold">
             <span className="inline-flex items-center gap-1 rounded-full bg-mint-500 px-2.5 py-1 text-white shadow-sm shadow-mint-500/20">
@@ -345,79 +350,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 4. 영문 의학용어 카드 (표준 영문명·약어·발음·복사·듣기) ────── */}
-      <section
-        className="overflow-hidden rounded-3xl bg-gradient-to-br from-ink-700 via-mint-600 to-mint-400 text-white shadow-lg shadow-ink-700/20"
-        aria-label="영문 의학용어 카드"
-      >
-        <div className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 ring-1 ring-inset ring-white/25">
-              <SparklesIcon className="h-3.5 w-3.5" />
-              영문 의학용어 카드
-            </span>
-          </div>
-
-          <p className="mt-4 text-base font-semibold text-mint-100">
-            {result.koreanName}
-          </p>
-          <h2 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight text-balance sm:text-4xl">
-            {result.englishTerm}
-          </h2>
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            {abbreviation ? (
-              <span className="rounded-lg bg-white/20 px-2.5 py-1 font-mono text-sm font-bold tracking-wide ring-1 ring-inset ring-white/25">
-                {abbreviation}
-              </span>
-            ) : null}
-            {result.abbreviationPronunciation ? (
-              <span className="text-sm text-mint-100">
-                약어 발음 [ {result.abbreviationPronunciation} ]
-              </span>
-            ) : null}
-            {result.ipa ? (
-              <span className="font-mono text-sm text-mint-100">{result.ipa}</span>
-            ) : null}
-          </div>
-
-          {result.oneLiner ? (
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white sm:text-lg">
-              {result.oneLiner}
-            </p>
-          ) : null}
-
-          <div className="mt-5 rounded-2xl bg-white/10 p-3.5 ring-1 ring-inset ring-white/15 sm:p-4">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              <span className="rounded-md bg-white/15 px-2 py-0.5 text-sm font-bold text-mint-100">
-                한국어 발음
-              </span>
-              <span className="text-base font-bold sm:text-lg">
-                {result.pronunciation || "발음 정보 없음"}
-              </span>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <CopyButton
-                text={result.englishTerm}
-                label="영문 용어 복사"
-                className={HERO_BUTTON}
-              />
-              {abbreviation ? (
-                <CopyButton text={abbreviation} label="약어 복사" className={HERO_BUTTON} />
-              ) : null}
-              <CopyButton
-                text={abbreviation ? `${result.englishTerm} (${abbreviation})` : result.englishTerm}
-                label="용어+약어 복사"
-                className={HERO_BUTTON}
-              />
-              <SpeakButton text={result.englishTerm} className={HERO_BUTTON} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 5. 이미지 · 의학 다이어그램 ──────────────────────────── */}
+      {/* ── 4. 이미지 · 의학 다이어그램 ──────────────────────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<ImageIcon className="h-5 w-5" />}
@@ -460,7 +393,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 6. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
+      {/* ── 5. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<ShieldIcon className="h-5 w-5" />}

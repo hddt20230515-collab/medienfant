@@ -401,7 +401,7 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
               메디앙팡 <span className="text-mint-600">MediEnfant</span>
             </p>
             <p className="truncate text-sm font-medium text-ink-800">
-              병명·사진으로 영문 의학용어 · 쉬운 해설 · 병원 찾기
+              병명·사진으로 쉬운 해설 · 주변 병원 · 명의 찾기
             </p>
           </div>
           <span className="ml-auto hidden shrink-0 rounded-full bg-mint-50 px-3 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300 sm:inline">
@@ -414,8 +414,8 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
         {/* ── 검색 영역 ─────────────────────────────────────── */}
         <section aria-label="병명·사진 검색">
           <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-ink-900 text-balance sm:text-3xl">
-            평소 쓰는 병명을,{" "}
-            <span className="text-mint-600">쉬운 해설과 영문 의학용어</span>로
+            평소 쓰는 병명,{" "}
+            <span className="text-mint-600">쉬운 해설과 주변 병원·명의</span>까지 한눈에
           </h1>
           <p className="mt-2 text-base leading-relaxed text-ink-800">
             예: 돌발성 난청, 역류성 식도염, 대상포진처럼 익숙한 병명을 입력하거나, 증상 부위 사진을
