@@ -50,6 +50,20 @@ export interface DepartmentLinks {
   kakaoMap: string;
 }
 
+/** 회복에 도움 되는 음식·과일·식단과 피해야 할 음식 안내 */
+export interface DietGuide {
+  /** 회복에 도움 되는 음식 3~5개 (이유 한 줄 포함) */
+  helpfulFoods: string[];
+  /** 도움 되는 과일·수분 2~4개 (아이·환자 먹기 좋은 형태 팁 포함) */
+  helpfulFruits: string[];
+  /** 하루 식단 구성 예시·조리 팁 3~4개 */
+  mealTips: string[];
+  /** 증상을 악화시킬 수 있어 피해야 할 음식 3~5개 (이유 한 줄 포함) */
+  avoidFoods: string[];
+  /** 집에서 챙길 생활 관리 팁 3~4개 (수면·휴식, 습도·온도, 환부 관리, 주의할 행동 등) */
+  lifestyleTips: string[];
+}
+
 /** Gemini 구조화 출력(JSON)과 1:1로 맞춘 모델 응답 형태 */
 export interface ModelOutput {
   /** 질병/증상으로 인식했는지 여부 */
@@ -86,6 +100,8 @@ export interface ModelOutput {
   recommendedDepartment: string;
   /** 참고용 국내 주요 의료진 (최대 5명) */
   topDoctors: TopDoctor[];
+  /** 회복에 도움 되는 음식·과일·식단과 피해야 할 음식 안내 */
+  dietGuide: DietGuide;
 }
 
 /** 화면에 그대로 그리는 추천 사이트 카드 */
@@ -136,6 +152,8 @@ export interface MediMapResult {
   departmentLinks: DepartmentLinks;
   /** 참고용 국내 주요 의료진 Top 5 */
   topDoctors: TopDoctor[];
+  /** 회복에 도움 되는 음식·과일·식단과 피해야 할 음식 안내 */
+  dietGuide: DietGuide;
   disclaimer: string;
   meta: {
     origin: "example" | "gemini";

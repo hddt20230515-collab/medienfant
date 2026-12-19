@@ -2,6 +2,7 @@ import { buildDepartmentLinks, buildSearchLinks } from "./links";
 import { SOURCE_DEFS, SOURCE_DEF_BY_ID, isAllowedSourceUrl, isSourceId } from "./sources";
 import {
   DISCLAIMER_TEXT,
+  type DietGuide,
   type MediMapResult,
   type ModelOutput,
   type ModelSourceTip,
@@ -48,6 +49,24 @@ export function buildTopDoctors(value: unknown): TopDoctor[] {
     if (out.length >= 5) break;
   }
   return out;
+}
+
+/**
+ * 모델이 준 음식·과일·식단·생활 관리 안내를 방어적으로 정리한다.
+ * 필드가 누락되거나 배열이 아니면 빈 배열로 둔다.
+ */
+export function buildDietGuide(value: unknown): DietGuide {
+  const rec =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    helpfulFoods: clampList(rec.helpfulFoods, 5, 300),
+    helpfulFruits: clampList(rec.helpfulFruits, 4, 300),
+    mealTips: clampList(rec.mealTips, 4, 300),
+    avoidFoods: clampList(rec.avoidFoods, 5, 300),
+    lifestyleTips: clampList(rec.lifestyleTips, 4, 300),
+  };
 }
 
 /** 모델이 topDoctors를 비워 보낼 때 자동으로 채우는 대표 상급종합병원 5곳 */
@@ -174,6 +193,7 @@ export function buildResult(
     recommendedDepartment,
     departmentLinks: buildDepartmentLinks(recommendedDepartment),
     topDoctors,
+    dietGuide: buildDietGuide(model.dietGuide),
     disclaimer: DISCLAIMER_TEXT,
     meta: {
       origin: meta.origin,

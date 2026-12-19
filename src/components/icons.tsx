@@ -248,3 +248,46 @@ export function ChevronRightIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+/** 잎사귀 아이콘 — 음식·식단 가이드 섹션 제목용 */
+export function LeafIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 19C5 10.5 10.5 4.5 20 4c.8 8.8-4.2 14.8-13 15" />
+      <path d="M5 19c2.2-5.2 5.4-8.5 9.5-10.5" />
+    </IconBase>
+  );
+}
+
+/** 밥그릇 아이콘 — 추천 음식·식단 팁용 */
+export function BowlIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0Z" />
+      <path d="M8.5 8.5c0-1.6 1-2.2 1-3.8" />
+      <path d="M12.5 8.5c0-1.6 1-2.2 1-3.8" />
+      <path d="M16.5 8.5c0-1.2.8-1.8.8-2.8" />
+    </IconBase>
+  );
+}
+
+/** 사과 아이콘 — 추천 과일·수분용 */
+export function AppleIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M12 8.2c-1.4-1.4-4.4-1.5-5.9 1-1.6 2.6-.6 6.8 1.5 9.4 1.2 1.5 2.7 1.4 4.4.7 1-.4 1.9-.4 2.9 0 1.7.7 3.2.8 4.4-.7 2.1-2.6 3.1-6.8 1.5-9.4-1.5-2.5-4.4-2.4-5.8-1" />
+      <path d="M12 8.2c0-2 1.4-3.5 3.4-4" />
+    </IconBase>
+  );
+}
+
+/** 집 아이콘 — 생활 관리 팁용 */
+export function HomeIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6 9.5V20h12V9.5" />
+      <path d="M10 20v-5h4v5" />
+    </IconBase>
+  );
+}

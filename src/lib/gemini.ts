@@ -1,6 +1,7 @@
 import { SOURCE_IDS } from "./types";
 import type {
   ApiErrorCode,
+  DietGuide,
   ImageCandidate,
   ModelOutput,
   ModelSourceTip,
@@ -95,8 +96,16 @@ const SYSTEM_PROMPT = `당신은 한국어 사용자가 입력한 병명을 표�
     - 정말 해당 질환에 특정 의료진 정보가 전혀 없는 희귀·모호한 입력일 때만 최후 수단으로 name에 해당 병원의 전문 클리닉/진료팀을 적으세요(예: hospital "서울대학교병원", name "이비인후과 난청·인공와우 클리닉"). 일반적인 질환에서 클리닉 이름만으로 채우지 마세요.
     - 이름·소속이 불확실하다는 이유로 항목을 빼거나 topDoctors를 빈 배열([])로 두지 말고, 반드시 3~5명을 채우세요.
     - 특정 병원이나 의료진을 광고·추천하는 표현은 피하고, "~분야 진료를 활발히 한다" 같은 담담한 참고 설명만 씁니다.
-18. 의학적으로 사실에 근거해 안내하되 진단·처방을 단정하지 않습니다. 약물은 일반적인 원칙 수준으로만 언급하고 용량을 단정하지 않습니다.
-19. 모든 텍스트는 자연스러운 한국어로 씁니다(영문 용어·약어·IPA 제외).`;
+18. dietGuide: 회복에 참고할 수 있는 음식·과일·식단 안내입니다. recognized가 false면 모든 배열을 []로 둡니다.
+    - helpfulFoods: 회복에 도움 되는 음식 3~5개. 각 항목은 "음식 이름 — 어떤 영양소가 왜 회복에 도움이 되는지" 형식의 한국어 1문장(예: "달걀·두부 같은 단백질 — 세포 회복에 필요한 아미노산을 공급해요.").
+    - helpfulFruits: 도움 되는 과일·수분 2~4개. 각 항목은 "과일·수분 이름 — 효능과 아이·환자가 먹기 좋은 형태 팁" 형식의 한국어 1문장(예: "귤 — 비타민C가 풍부해요. 아이는 작게 썬 조각이나 즙으로 주세요.").
+    - mealTips: 하루 식단 구성 예시와 조리 팁 3~4개. 각 항목은 한국어 1문장(예: "아침: 소화가 편한 미음·흰죽과 따뜻한 물").
+    - avoidFoods: 증상을 악화시킬 수 있어 피해야 할 음식 3~5개. 각 항목은 "음식 이름 — 피해야 하는 이유" 형식의 한국어 1문장(예: "짠 국물·가공육 — 나트륨이 많아 부종을 키울 수 있어요.").
+    - 외상·골절·수술 후처럼 식단이 질환과 직접 관련이 적어 보이는 경우에도 단백질(달걀·두부·살코기·생선), 비타민C가 풍부한 과일, 충분한 수분 보충과 염증을 키우는 음식(과도한 당·염분·튀김·술·카페인)을 기준으로 실용적으로 채웁니다. 알레르기가 있는 음식은 피하라는 안내를 곁들입니다.
+    - 약, 영양제, 건강기능식품은 절대 추천하지 마세요(제품명·성분명을 권하지 않음). 특정 음식이 질병을 치료하거나 예방한다고 단정하지 않습니다.
+    - lifestyleTips: 집에서 챙길 생활 관리 팁 3~4개. 각 항목은 한국어 1문장으로, 충분한 수면과 휴식, 실내 습도·온도 유지, 환부(상처·붓기 등) 관리, 피해야 할 행동(무리한 운동·음주·흡연·장시간 이어폰 등)처럼 오늘부터 바로 실천할 수 있는 내용을 적습니다. 약물 복용·용량 변경은 의료진 지시를 따르라는 수준으로만 언급하고, 응급 신호가 있으면 바로 진료받으라는 안내를 곁들입니다.
+19. 의학적으로 사실에 근거해 안내하되 진단·처방을 단정하지 않습니다. 약물은 일반적인 원칙 수준으로만 언급하고 용량을 단정하지 않습니다.
+20. 모든 텍스트는 자연스러운 한국어로 씁니다(영문 용어·약어·IPA 제외).`;
 
 /** Gemini responseSchema (OpenAPI 3.0 subset) */
 const RESPONSE_SCHEMA: Record<string, unknown> = {
@@ -160,6 +169,23 @@ const RESPONSE_SCHEMA: Record<string, unknown> = {
         required: ["name", "hospital", "department", "specialty", "reason"],
       },
     },
+    dietGuide: {
+      type: "OBJECT",
+      properties: {
+        helpfulFoods: { type: "ARRAY", items: { type: "STRING" } },
+        helpfulFruits: { type: "ARRAY", items: { type: "STRING" } },
+        mealTips: { type: "ARRAY", items: { type: "STRING" } },
+        avoidFoods: { type: "ARRAY", items: { type: "STRING" } },
+        lifestyleTips: { type: "ARRAY", items: { type: "STRING" } },
+      },
+      required: [
+        "helpfulFoods",
+        "helpfulFruits",
+        "mealTips",
+        "avoidFoods",
+        "lifestyleTips",
+      ],
+    },
   },
   required: [
     "recognized",
@@ -178,6 +204,7 @@ const RESPONSE_SCHEMA: Record<string, unknown> = {
     "suggestedQueries",
     "recommendedDepartment",
     "topDoctors",
+    "dietGuide",
   ],
 };
 
@@ -660,6 +687,17 @@ function asTopDoctors(value: unknown): TopDoctor[] {
   return out;
 }
 
+function asDietGuide(value: unknown): DietGuide {
+  const rec = asRecord(value);
+  return {
+    helpfulFoods: asStringArray(rec.helpfulFoods, 6),
+    helpfulFruits: asStringArray(rec.helpfulFruits, 6),
+    mealTips: asStringArray(rec.mealTips, 6),
+    avoidFoods: asStringArray(rec.avoidFoods, 6),
+    lifestyleTips: asStringArray(rec.lifestyleTips, 6),
+  };
+}
+
 /** Gemini(또는 mock) 응답을 안전한 ModelOutput 형태로 바꾼다. */
 export function normalizeModelOutput(raw: unknown): ModelOutput {
   const rec = asRecord(raw);
@@ -688,6 +726,7 @@ export function normalizeModelOutput(raw: unknown): ModelOutput {
     suggestedQueries: asStringArray(rec.suggestedQueries, 6),
     recommendedDepartment: asString(rec.recommendedDepartment, 40),
     topDoctors: asTopDoctors(rec.topDoctors),
+    dietGuide: asDietGuide(rec.dietGuide),
   };
 }
 

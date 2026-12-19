@@ -11,19 +11,23 @@ import {
 } from "@/lib/types";
 import HospitalFinder from "./HospitalFinder";
 import {
+  AlertTriangleIcon,
+  AppleIcon,
   BookOpenIcon,
+  BowlIcon,
   CheckIcon,
   ExternalIcon,
   GlobeIcon,
+  HomeIcon,
   HospitalIcon,
   ImageIcon,
+  LeafIcon,
   ListChecksIcon,
   LocationIcon,
   MessageIcon,
   ShieldIcon,
   SparklesIcon,
   YouTubeIcon,
-  AlertTriangleIcon,
 } from "./icons";
 
 const STEP_BADGE =
@@ -68,8 +72,44 @@ function SectionHeading({
   );
 }
 
+/** "음식명 — 이유" 형식에서 음식명 부분을 굵게 보여 준다. 구분자가 없으면 그대로 보여 준다. */
+function FoodLine({
+  text,
+  nameClass = "font-bold text-ink-900",
+  descClass = "text-slate-700",
+}: {
+  text: string;
+  nameClass?: string;
+  descClass?: string;
+}) {
+  const dashIndex = text.indexOf("—");
+  if (dashIndex <= 0) return <span>{text}</span>;
+  const head = text.slice(0, dashIndex).trimEnd();
+  const tail = text.slice(dashIndex + 1).trimStart();
+  if (!head || !tail) return <span>{text}</span>;
+  return (
+    <>
+      <span className={nameClass}>{head}</span>
+      <span className={descClass}> — {tail}</span>
+    </>
+  );
+}
+
 export default function ResultView({ result }: { result: MediMapResult }) {
   const isExample = result.meta.origin === "example";
+  const diet = result.dietGuide ?? {
+    helpfulFoods: [],
+    helpfulFruits: [],
+    mealTips: [],
+    avoidFoods: [],
+    lifestyleTips: [],
+  };
+  const hasDietGuide =
+    diet.helpfulFoods.length > 0 ||
+    diet.helpfulFruits.length > 0 ||
+    diet.mealTips.length > 0 ||
+    diet.avoidFoods.length > 0 ||
+    diet.lifestyleTips.length > 0;
 
   return (
     <article className="space-y-5 animate-fade-up" aria-label={`${result.koreanName} 검색 결과`}>
@@ -208,7 +248,156 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </div>
       </section>
 
-      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
+      {/* ── 2. 🥗 음식 · 과일 · 식단 & 생활 관리 ───────────────────── */}
+      {hasDietGuide ? (
+        <section
+          className="overflow-hidden rounded-3xl border border-mint-200 bg-white shadow-sm shadow-ink-700/5"
+          aria-label="음식 · 과일 · 식단 & 생활 관리"
+        >
+          <div className="border-b border-mint-100 bg-gradient-to-r from-mint-100 via-mint-50 to-white px-5 py-4 sm:px-6">
+            <SectionHeading
+              icon={<LeafIcon className="h-5 w-5" />}
+              title="🥗 음식 · 과일 · 식단 & 생활 관리"
+              desc="회복에 도움이 되는 음식·과일과 하루 식단 예시, 피해야 할 음식, 집에서 챙길 생활 관리 팁을 모았어요."
+            />
+          </div>
+
+          <div className="space-y-4 p-5 sm:p-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              {diet.helpfulFoods.length > 0 ? (
+                <div className="rounded-2xl bg-gradient-to-br from-mint-50 to-mint-100 p-4 ring-1 ring-mint-200 sm:p-5">
+                  <h3 className="flex items-center gap-2 text-lg font-extrabold text-ink-900">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint-500 text-white shadow-sm shadow-mint-500/20">
+                      <BowlIcon className="h-5 w-5" />
+                    </span>
+                    추천 음식
+                  </h3>
+                  <ul className="mt-3 space-y-2.5">
+                    {diet.helpfulFoods.map((item, index) => (
+                      <li
+                        key={index}
+                        className="flex items-start gap-2.5 rounded-xl bg-white/90 px-3.5 py-3 text-base leading-relaxed ring-1 ring-mint-200"
+                      >
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-mint-500" />
+                        <span>
+                          <FoodLine text={item} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {diet.helpfulFruits.length > 0 ? (
+                <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-mint-50 p-4 ring-1 ring-mint-200 sm:p-5">
+                  <h3 className="flex items-center gap-2 text-lg font-extrabold text-ink-900">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm shadow-emerald-500/20">
+                      <AppleIcon className="h-5 w-5" />
+                    </span>
+                    추천 과일 · 수분
+                  </h3>
+                  <ul className="mt-3 space-y-2.5">
+                    {diet.helpfulFruits.map((item, index) => (
+                      <li
+                        key={index}
+                        className="flex items-start gap-2.5 rounded-xl bg-white/90 px-3.5 py-3 text-base leading-relaxed ring-1 ring-mint-200"
+                      >
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                        <span>
+                          <FoodLine text={item} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+
+            {diet.mealTips.length > 0 ? (
+              <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
+                <h3 className="flex items-center gap-2 text-lg font-extrabold text-ink-900">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink-700 text-white">
+                    <BowlIcon className="h-5 w-5" />
+                  </span>
+                  추천 식단 · 조리 팁
+                </h3>
+                <ol className="mt-3 space-y-2">
+                  {diet.mealTips.map((tip, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl bg-mint-50 p-3 ring-1 ring-mint-200"
+                    >
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-700 text-sm font-extrabold text-white">
+                        {index + 1}
+                      </span>
+                      <span className="text-base leading-relaxed text-slate-700">{tip}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+
+            {diet.avoidFoods.length > 0 ? (
+              <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200 sm:p-5">
+                <h3 className="flex items-center gap-2 text-lg font-extrabold text-amber-950">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 ring-1 ring-amber-300">
+                    <AlertTriangleIcon className="h-5 w-5" />
+                  </span>
+                  피해야 할 음식
+                </h3>
+                <ul className="mt-3 space-y-2.5">
+                  {diet.avoidFoods.map((item, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl bg-white/80 px-3.5 py-3 text-base leading-relaxed ring-1 ring-amber-200"
+                    >
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                      <span>
+                        <FoodLine
+                          text={item}
+                          nameClass="font-bold text-amber-950"
+                          descClass="text-amber-900"
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {diet.lifestyleTips.length > 0 ? (
+              <div className="rounded-2xl bg-white p-4 ring-1 ring-mint-200 sm:p-5">
+                <h3 className="flex items-center gap-2 text-lg font-extrabold text-ink-900">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mint-50 text-ink-700 ring-1 ring-mint-200">
+                    <HomeIcon className="h-5 w-5" />
+                  </span>
+                  집에서 챙길 생활 관리 팁
+                </h3>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {diet.lifestyleTips.map((tip, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl bg-mint-50 px-3.5 py-3 text-base leading-relaxed text-slate-700 ring-1 ring-mint-200"
+                    >
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-mint-500 text-white">
+                        <CheckIcon className="h-3.5 w-3.5" />
+                      </span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <p className="flex items-start gap-1.5 rounded-2xl bg-mint-50 p-3.5 text-sm leading-relaxed text-ink-800 ring-1 ring-mint-200">
+              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
+              식단 안내는 일반적인 회복 참고용이며, 아이의 알레르기·연령에 따라 조절해 주세요.
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ── 3. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<LocationIcon className="h-5 w-5" />}
@@ -231,7 +420,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         />
       </section>
 
-      {/* ── 3. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
+      {/* ── 4. 국내 주요 의료진 Top 5 : '명의' ─────────────────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<HospitalIcon className="h-5 w-5" />}
@@ -350,7 +539,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 4. 이미지 · 의학 다이어그램 ──────────────────────────── */}
+      {/* ── 5. 이미지 · 의학 다이어그램 ──────────────────────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<ImageIcon className="h-5 w-5" />}
@@ -393,7 +582,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 5. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
+      {/* ── 6. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
       <section className={CARD}>
         <SectionHeading
           icon={<ShieldIcon className="h-5 w-5" />}
