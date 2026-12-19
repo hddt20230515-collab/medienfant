@@ -10,7 +10,7 @@ export type SeasonKey = "winter" | "spring" | "summer" | "autumn";
 export interface SeasonalRecommendedQueries {
   /** 계절 키 (winter·spring·summer·autumn) */
   season: SeasonKey;
-  /** 화면에 보여 줄 라벨 예: "겨울철 유행 · 자주 찾는 병명" */
+  /** 화면에 보여 줄 라벨 예: "겨울철 유행" */
   label: string;
   /** 추천 병명 목록 (6개) */
   queries: string[];
@@ -20,7 +20,7 @@ const SEOUL_TIME_ZONE = "Asia/Seoul";
 
 const SEASONAL_PRESETS: Record<SeasonKey, { label: string; queries: readonly string[] }> = {
   winter: {
-    label: "겨울철 유행 · 자주 찾는 병명",
+    label: "겨울철 유행",
     queries: [
       "독감(인플루엔자)",
       "노로바이러스 장염",
@@ -31,7 +31,7 @@ const SEASONAL_PRESETS: Record<SeasonKey, { label: string; queries: readonly str
     ],
   },
   spring: {
-    label: "봄철 유행 · 자주 찾는 병명",
+    label: "봄철 유행",
     queries: [
       "알레르기 비염",
       "수족구병",
@@ -42,7 +42,7 @@ const SEASONAL_PRESETS: Record<SeasonKey, { label: string; queries: readonly str
     ],
   },
   summer: {
-    label: "여름철 유행 · 자주 찾는 병명",
+    label: "여름철 유행",
     queries: [
       "수족구병",
       "급성 장염(식중독)",
@@ -53,7 +53,7 @@ const SEASONAL_PRESETS: Record<SeasonKey, { label: string; queries: readonly str
     ],
   },
   autumn: {
-    label: "가을철 유행 · 자주 찾는 병명",
+    label: "가을철 유행",
     queries: [
       "독감(인플루엔자)",
       "마이코플라스마 폐렴",

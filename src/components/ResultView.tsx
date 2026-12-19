@@ -640,9 +640,11 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           <div className="mt-4 space-y-3">
             {/* 핵심 요약 — 기본은 2줄만 노출하고 전문은 아래 접힘 카드에서 확인 */}
             {summary.body ? (
-              <p className="line-clamp-2 rounded-2xl bg-mint-50/70 px-4 py-3 text-base font-semibold leading-relaxed text-ink-900 ring-1 ring-mint-200">
-                {summary.body}
-              </p>
+              <div className="rounded-2xl bg-mint-50/70 px-4 py-3 ring-1 ring-mint-200">
+                <p className="line-clamp-2 text-base font-semibold leading-relaxed text-ink-900">
+                  {summary.body}
+                </p>
+              </div>
             ) : null}
 
             {/* 🚨 지금 바로 병원 가야 할 때 — 항상 펼쳐 둔다 */}
@@ -707,9 +709,11 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           /* 기존 캐시 호환: 구조화 필드가 없으면 2줄 요약 + 접힘 카드로 보여 준다. */
           <div className="mt-4 space-y-3">
             {summary.body ? (
-              <p className="line-clamp-2 rounded-2xl bg-mint-50/70 px-4 py-3 text-base font-semibold leading-relaxed text-ink-900 ring-1 ring-mint-200">
-                {summary.body}
-              </p>
+              <div className="rounded-2xl bg-mint-50/70 px-4 py-3 ring-1 ring-mint-200">
+                <p className="line-clamp-2 text-base font-semibold leading-relaxed text-ink-900">
+                  {summary.body}
+                </p>
+              </div>
             ) : null}
 
             {summary.body || summary.points.length > 0 ? (

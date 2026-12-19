@@ -30,7 +30,7 @@ interface MediMapAppProps {
   initialResult: MediMapResult;
   /** 추천 검색 칩 (계절별 유행·자주 찾는 병명) */
   popularQueries: string[];
-  /** 추천 검색 칩 라벨 (예: "겨울철 유행 · 자주 찾는 병명") */
+  /** 추천 검색 칩 라벨 (예: "겨울철 유행") */
   recommendedLabel?: string;
   /** 공유 링크(/?q=병명)로 들어왔을 때 자동으로 검색할 초기 검색어 */
   initialQuery?: string;
