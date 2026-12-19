@@ -336,15 +336,18 @@ export function buildFallbackTopDoctors(
 }
 
 /**
- * 진료과에 맞는 해외 전문 자료 카드 4~5개(PubMed 공통 논문 1건 포함)를 만든다.
+ * 진료과에 맞는 국내외 전문 자료 카드 4~5개(kdca 국내 공신력 자료·PubMed 공통 논문 1건 포함)를 만든다.
  * - AI가 고른 기관 중 해당 진료과 카탈로그에 있는 기관을 우선 쓰고, 부족하면 진료과 기본 기관으로 채운다.
  * - AI가 준 URL은 도메인을 검증해 안전할 때만 쓰고, 아니면 공식 도메인 검색 URL로 폴백한다.
  * - 실제 URL 접속 검증(HTTP 200~399)과 PubMed 실제 논문 연결은 verify-sources.ts 에서 후처리한다.
  */
+const DOMESTIC_PRIORITY_SOURCE_ID = "kdca";
+
 export function buildSourceCards(
   englishTerm: string,
   tips: ModelSourceTip[],
   department: string,
+  koreanName = "",
 ): SourceCard[] {
   const tipById = new Map<string, { url: string; tip: string }>();
   const modelOrder: string[] = [];
@@ -357,6 +360,11 @@ export function buildSourceCards(
 
   const departmentIds = getDepartmentSourceIds(department);
   const selected: string[] = [];
+
+  // 0) 질병관리청 국가건강정보포털(kdca)은 모든 진료과 공통의 국내 공신력 자료이므로 항상 최우선으로 1건 포함
+  if (departmentIds.includes(DOMESTIC_PRIORITY_SOURCE_ID)) {
+    selected.push(DOMESTIC_PRIORITY_SOURCE_ID);
+  }
 
   // 1) AI가 고른 기관 중 이 진료과 카탈로그에 있는 기관을 우선 선택 (최대 4개, PubMed는 따로 추가)
   for (const id of modelOrder) {
@@ -374,7 +382,7 @@ export function buildSourceCards(
     const def = SOURCE_DEF_BY_ID[id];
     if (!def) return null;
     const fromModel = tipById.get(id);
-    const searchUrl = def.searchUrl(englishTerm);
+    const searchUrl = def.searchUrl(englishTerm, koreanName);
     const modelUrl = fromModel?.url ?? "";
     const hasDirectUrl = isDirectSourceUrl(modelUrl, def);
     return {
@@ -502,7 +510,7 @@ export function buildResult(
     checklist: clampList(model.checklist, 8, 300),
     questions: clampList(model.questions, 8, 300),
     links: buildSearchLinks(englishTerm, abbreviation),
-    sources: buildSourceCards(englishTerm, model.sourceTips, recommendedDepartment),
+    sources: buildSourceCards(englishTerm, model.sourceTips, recommendedDepartment, koreanName),
     recommendedDepartment,
     departmentLinks: buildDepartmentLinks(recommendedDepartment),
     topDoctors,

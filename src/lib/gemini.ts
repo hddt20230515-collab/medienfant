@@ -91,9 +91,10 @@ const SYSTEM_PROMPT = `당신은 한국어 사용자가 입력한 병명을 표�
 11. wordBreakdown: englishTerm을 단어·어근·접두사·약어 단위로 쪼갠 항목 3~6개. 각 항목은 term(영문 조각), meaning(한국어 뜻), note(어원이나 쉬운 설명 1문장). abbreviation이 있으면 마지막 항목으로 약어가 어떤 단어들의 조합인지 설명합니다.
 12. checklist: 병원 진료 전에 환자가 확인하거나 준비할 것 4~6개. 한국어 1문장씩, 바로 실천할 수 있는 내용으로.
 13. questions: 의사에게 물어볼 질문 4~6개. 한국어 1문장씩.
-14. sourceTips: 진단·진료과(recommendedDepartment)에 맞는 해외 전문 기관·의학협회·대학병원·정부기관(FDA·NIH·CDC)·PubMed 논문을 합쳐 4~5개 항목으로 고릅니다.
-    - id: 아래 [해외 전문 자료 카탈로그]에 있는 id 중에서만 고르고, 같은 id를 중복하지 않습니다.
-    - 진료과에 맞는 기관을 우선 고르세요(예: 소아청소년과 → healthychildren·medlineplus·mayoclinic·fda, 피부과 → aad·mayoclinic·clevelandclinic·medlineplus, 이비인후과 → enthealth·nidcd·mayoclinic·clevelandclinic, 정형외과·재활의학과 → orthoinfo·mayoclinic·clevelandclinic·hopkinsmedicine, 안과 → aao·nei·mayoclinic, 소화기내과 → gi·niddk·mayoclinic, 신경과 → ninds·aan·hopkinsmedicine, 기타 내과·호흡기·알레르기·산부인과 → aaaai·cdc·acog·fda·hopkinsmedicine·medlineplus).
+14. sourceTips: 진단·진료과(recommendedDepartment)에 맞는 국내외 전문 기관·의학협회·대학병원·정부기관(FDA·NIH·CDC)·PubMed 논문을 합쳐 4~5개 항목으로 고릅니다.
+    - id: 아래 [국내외 전문 자료 카탈로그]에 있는 id 중에서만 고르고, 같은 id를 중복하지 않습니다.
+    - 질병관리청 국가건강정보포털(id "kdca")은 국내 보건 당국이 운영하는 한국어 공신력 자료이므로 모든 진료과에서 가장 먼저 1건 포함하세요.
+    - 진료과에 맞는 기관을 우선 고르세요(예: 소아청소년과 → kdca·healthychildren·medlineplus·mayoclinic, 피부과 → kdca·aad·mayoclinic·clevelandclinic, 이비인후과 → kdca·enthealth·nidcd·mayoclinic, 정형외과·재활의학과 → kdca·orthoinfo·mayoclinic·clevelandclinic, 안과 → kdca·aao·nei·mayoclinic, 소화기내과 → kdca·gi·niddk·mayoclinic, 신경과 → kdca·ninds·aan·hopkinsmedicine, 기타 내과·호흡기·알레르기·산부인과 → kdca·aaaai·cdc·acog·fda·hopkinsmedicine·medlineplus).
     - PubMed(id "pubmed")는 공통 의학 논문 항목으로 반드시 1건 포함하세요. pubmed의 url은 비워 두어도 서버가 실제 논문으로 자동 연결합니다.
     - url: 그 기관에서 이 병을 다루는 공식 글의 절대 HTTPS 주소. 실제로 존재한다고 확신하는 주소만 적고, 확실하지 않으면 반드시 ""로 둡니다. 주소를 지어내지 마세요. 그 기관의 공식 도메인 주소만 적으세요.
     - tip: 그 기관에서 무엇을 보면 좋은지, 어떤 섹션을 유심히 보면 되는지 한국어 1~2문장.

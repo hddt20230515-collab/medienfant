@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DISCLAIMER_TEXT } from "@/lib/types";
 import { AlertTriangleIcon } from "./icons";
 
@@ -17,7 +18,7 @@ export default function Disclaimer({ text }: DisclaimerProps) {
             <p className="text-base font-extrabold">꼭 읽어 주세요 · 의학적 면책 안내</p>
             <p className="mt-1">{text || DISCLAIMER_TEXT}</p>
             <p className="mt-2 rounded-xl bg-amber-100/80 px-3 py-2 text-sm font-semibold leading-relaxed text-amber-950">
-              본문의 쉬운 해설·식단 안내는 AI 참고 정보이며, 하단 해외 전문 자료는 추가 확인을 위한 외부 연결 링크입니다.
+              본문의 쉬운 해설·식단 안내는 AI 참고 정보이며, 하단 국내외 전문 자료는 추가 확인을 위한 외부 연결 링크입니다.
             </p>
           </div>
         </div>
@@ -25,10 +26,30 @@ export default function Disclaimer({ text }: DisclaimerProps) {
           메디앙팡 MediEnfant · 참고용 건강 정보 도구
           <br className="sm:hidden" />{" "}
           <span className="hidden sm:inline">· </span>
-          정보 출처: Google Gemini · 카카오맵 · MedlinePlus · NIH (NLM·NIDCD·NIDDK·
-          NINDS·NEI) · PubMed · Mayo Clinic · Cleveland Clinic · Johns Hopkins
-          Medicine · AAP·AAO·AAD·AAOS·ACG·AAN·AAAAI·ACOG · FDA · CDC
+          정보 출처: Google Gemini · 카카오맵 · 질병관리청 국가건강정보포털 · MedlinePlus ·
+          NIH (NLM·NIDCD·NIDDK·NINDS·NEI) · PubMed · Mayo Clinic · Cleveland Clinic · Johns
+          Hopkins Medicine · AAP·AAO·AAD·AAOS·ACG·AAN·AAAAI·ACOG · FDA · CDC
         </p>
+        <nav
+          aria-label="약관 및 개인정보 안내"
+          className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold text-ink-800"
+        >
+          <Link
+            href="/privacy"
+            className="rounded px-1 py-1 underline decoration-mint-500 underline-offset-2 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+          >
+            개인정보처리방침
+          </Link>
+          <span aria-hidden="true" className="text-slate-400">
+            ·
+          </span>
+          <Link
+            href="/terms"
+            className="rounded px-1 py-1 underline decoration-mint-500 underline-offset-2 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+          >
+            이용약관
+          </Link>
+        </nav>
       </div>
     </footer>
   );

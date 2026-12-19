@@ -110,6 +110,11 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
   ],
   sourceTips: [
     {
+      id: "kdca",
+      url: "",
+      tip: "질병관리청 국가건강정보포털에서 돌발성 난청의 원인·증상·검사·치료·예방 정보를 국내 보건 당국 기준의 한국어 자료로 확인할 수 있어요.",
+    },
+    {
       id: "enthealth",
       url: "https://www.enthealth.org/conditions/sensorineural-hearing-loss/",
       tip: "미국이비인후과학회(AAO-HNS)가 환자용으로 정리한 'Sensorineural Hearing Loss' 페이지예요. 감각신경성 난청의 정의·원인·검사·치료를 환자 눈높이로 설명해요.",

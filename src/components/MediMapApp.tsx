@@ -31,12 +31,24 @@ interface MediMapAppProps {
   popularQueries: string[];
   /** 추천 검색 칩 라벨 (예: "겨울철 유행 · 자주 찾는 병명") */
   recommendedLabel?: string;
+  /** 공유 링크(/?q=병명)로 들어왔을 때 자동으로 검색할 초기 검색어 */
+  initialQuery?: string;
 }
 
 const MAX_QUERY_LENGTH = 60;
 
 function normalizeInput(raw: string): string {
   return raw.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+/** 주소 표시줄의 ?q= 를 현재 결과 병명에 맞게 갱신한다 (새 방문 기록은 남기지 않음). */
+function replaceQueryUrl(query: string | null): void {
+  if (typeof window === "undefined") return;
+  window.history.replaceState(
+    null,
+    "",
+    query ? `/?q=${encodeURIComponent(query)}` : "/",
+  );
 }
 
 function ErrorCard({
@@ -157,8 +169,9 @@ export default function MediMapApp({
   initialResult,
   popularQueries,
   recommendedLabel,
+  initialQuery,
 }: MediMapAppProps) {
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => normalizeInput(initialQuery ?? ""));
   // 추천 병명 칩: 서버에서 내려준 계절 값으로 첫 렌더(하이드레이션 불일치 방지) 후,
   // 클라이언트에서도 현재 서울 날짜 기준으로 한 번 더 확인해 계절이 바뀌었으면 갱신한다.
   const [seasonalQueries, setSeasonalQueries] = useState<{
@@ -290,6 +303,8 @@ export default function MediMapApp({
         }
 
         setResult(data.result);
+        // 검색이 끝나면 주소 복사·공유 시 현재 병명 링크가 바로 복사되도록 URL을 갱신한다.
+        replaceQueryUrl(data.result.koreanName);
       } catch {
         if (controller.signal.aborted || seq !== requestSeq.current) return;
         setResult(null);
@@ -307,6 +322,12 @@ export default function MediMapApp({
     [resetImageAnalysis],
   );
 
+  // 공유 링크(/?q=병명)로 들어오면 마운트 시 자동으로 검색한다.
+  useEffect(() => {
+    const query = normalizeInput(initialQuery ?? "");
+    if (query) void search(query);
+  }, [initialQuery, search]);
+
   const handleImageFile = useCallback(async (file: File) => {
     // 사진 분석을 시작하면 진행 중인 텍스트 검색을 멈추고, 이전 병명 검색 결과·에러를 지워
     // 사진 분석 결과(후보 리스트)만 화면에 표시되게 한다.
@@ -317,6 +338,8 @@ export default function MediMapApp({
     setPendingQuery("");
     setResult(null);
     setError(null);
+    // 사진 분석 화면에서는 이전 병명 공유 링크(?q=)가 남지 않게 기본 주소로 되돌린다.
+    replaceQueryUrl(null);
 
     imageAbortRef.current?.abort();
     const controller = new AbortController();
@@ -404,6 +427,7 @@ export default function MediMapApp({
     setPendingQuery("");
     setResult(initialResult);
     setInput("");
+    replaceQueryUrl(null);
   }
 
   function handleSelectCandidate(koreanName: string) {
@@ -569,7 +593,8 @@ export default function MediMapApp({
                 <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
                 <span>
                   올리신 사진은 AI 분석을 위해 Google Gemini로 일시 전송되며 서버에 저장하지
-                  않습니다. 얼굴·이름표 등 개인정보가 보이지 않게 가려 주세요.
+                  않습니다. 얼굴·이름표 등 개인정보가 보이지 않게 가려 주세요. 만 14세 미만
+                  아동 사진은 보호자 확인 후, 얼굴·이름표가 보이지 않게 올려 주세요.
                 </span>
               </p>
             </div>

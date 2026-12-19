@@ -108,7 +108,7 @@ const CHAPTER_TABS: Array<{
   { id: "chapter-2", num: "02", label: "병원찾기", chapter: 2 },
   { id: "chapter-3", num: "03", label: "의료진", chapter: 3 },
   { id: "chapter-4", num: "04", label: "식단·팁", chapter: 4 },
-  { id: "chapter-5", num: "05", label: "해외자료", chapter: 5 },
+  { id: "chapter-5", num: "05", label: "전문자료", chapter: 5 },
 ];
 
 /** 결과 화면 상단의 챕터 점프 바. 버튼을 누르면 해당 챕터로 부드럽게 스크롤한다. */
@@ -995,12 +995,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         )}
       </ChapterSection>
 
-      {/* ── 05 해외자료 (해외 전문 자료 + 이미지·의학 다이어그램) ────── */}
+      {/* ── 05 국내외 전문 자료 (국내외 전문 자료 + 이미지·의학 다이어그램) ── */}
       <ChapterSection
         id="chapter-5"
         chapter={5}
-        title="해외자료"
-        desc="해외 전문 자료와 이미지·의학 다이어그램을 바로 확인해 보세요."
+        title="국내외 전문 자료"
+        desc="질병관리청 국가건강정보포털을 비롯한 국내외 전문 자료와 이미지·의학 다이어그램을 바로 확인해 보세요."
         icon={<GlobeIcon className="h-5 w-5 text-amber-700" />}
       >
         {/* 이미지 · 의학 다이어그램 */}
@@ -1011,7 +1011,11 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             desc="정확한 영문 의학용어로 Google 이미지 검색을 바로 열어 증상 사진·해부 그림·도표를 찾아볼 수 있어요."
           />
 
-          <div className="mt-4">
+          <div className="mt-4 space-y-2.5">
+            <p className="flex items-start gap-1.5 rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm font-semibold leading-relaxed text-amber-950 ring-1 ring-amber-200">
+              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              ※ 실제 증상·외상 사진이 포함되어 자극적이거나 불편할 수 있습니다.
+            </p>
             <a
               href={result.links.googleImages}
               target="_blank"
@@ -1047,11 +1051,11 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </p>
         </div>
 
-        {/* 해외 전문 자료 */}
+        {/* 국내외 전문 자료 */}
         <div className="mt-4">
           <SectionHeading
             icon={<GlobeIcon className="h-5 w-5" />}
-            title="해외 전문 자료"
+            title="국내외 전문 자료"
             desc="추가 확인을 위한 외부 연결 링크예요"
           />
 

@@ -1,7 +1,7 @@
 import type { SourceId } from "./types";
 
 /**
- * 해외 전문 의료 자료 기관 카탈로그.
+ * 국내외 전문 의료 자료 기관 카탈로그.
  * - allowedHosts: AI(또는 카탈로그)가 준 URL이 이 기관 소유인지 검증할 때 사용
  * - searchUrl: 직접 글이 없거나 링크 접속 검증에 실패했을 때 쓰는 공식 도메인 검색(구글 site: 검색 등) URL
  */
@@ -18,7 +18,8 @@ export interface SourceDef {
   allowedHosts: string[];
   homeUrl: string;
   defaultTip: string;
-  searchUrl: (englishQuery: string) => string;
+  /** 직접 글이 없거나 링크 검증 실패 시 쓰는 검색 URL (koreanQuery 는 한국어 자료 사이트용 보조 검색어) */
+  searchUrl: (englishQuery: string, koreanQuery?: string) => string;
 }
 
 const enc = (value: string) => encodeURIComponent(value);
@@ -31,6 +32,23 @@ const googleSiteSearch = (domain: string, query: string) =>
 export const PUBMED_SOURCE_ID = "pubmed";
 
 export const SOURCE_DEFS: SourceDef[] = [
+  /* ── 국내 공신력 자료 (모든 진료과 공통 우선) ─────────────────── */
+  {
+    id: "kdca",
+    name: "KDCA 국가건강정보포털",
+    nameKo: "질병관리청 국가건강정보포털",
+    org: "질병관리청 (KDCA)",
+    kind: "government",
+    domain: "health.kdca.go.kr",
+    allowedHosts: ["health.kdca.go.kr"],
+    homeUrl:
+      "https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoMain.do",
+    defaultTip:
+      "질병관리청이 운영하는 국가건강정보포털이에요. 주요 질환의 정의·원인·증상·검사·치료·예방을 국내 보건 당국 기준의 한국어 자료로 확인할 수 있어요.",
+    searchUrl: (q, koreanQuery) =>
+      googleSiteSearch("health.kdca.go.kr", koreanQuery?.trim() || q),
+  },
+
   /* ── 소아청소년과 ─────────────────────────────────────────────── */
   {
     id: "healthychildren",
@@ -395,49 +413,49 @@ export const DEPARTMENT_SOURCE_RULES: DepartmentSourceRule[] = [
     key: "pediatrics",
     label: "소아청소년과",
     keywords: ["소아청소년", "소아과", "소아", "청소년", "어린이", "영유아", "신생아", "유아"],
-    sourceIds: ["healthychildren", "medlineplus", "mayoclinic", "fda"],
+    sourceIds: ["kdca", "healthychildren", "medlineplus", "mayoclinic", "fda"],
   },
   {
     key: "dermatology",
     label: "피부과",
     keywords: ["피부"],
-    sourceIds: ["aad", "mayoclinic", "clevelandclinic", "medlineplus"],
+    sourceIds: ["kdca", "aad", "mayoclinic", "clevelandclinic", "medlineplus"],
   },
   {
     key: "ent",
     label: "이비인후과",
     keywords: ["이비인후", "이비인", "귓", "청각", "난청", "코과", "후각", "두경부"],
-    sourceIds: ["enthealth", "nidcd", "mayoclinic", "clevelandclinic"],
+    sourceIds: ["kdca", "enthealth", "nidcd", "mayoclinic", "clevelandclinic"],
   },
   {
     key: "ortho",
     label: "정형외과·재활의학과",
     keywords: ["정형", "재활", "척추", "관절", "골격", "근골격", "물리치료", "통증의학"],
-    sourceIds: ["orthoinfo", "mayoclinic", "clevelandclinic", "hopkinsmedicine"],
+    sourceIds: ["kdca", "orthoinfo", "mayoclinic", "clevelandclinic", "hopkinsmedicine"],
   },
   {
     key: "ophthalmology",
     label: "안과",
     keywords: ["안과", "안질", "시력", "망막", "녹내장", "백내장", "근시"],
-    sourceIds: ["aao", "nei", "mayoclinic"],
+    sourceIds: ["kdca", "aao", "nei", "mayoclinic"],
   },
   {
     key: "gastro",
     label: "소화기내과",
     keywords: ["소화기", "위장", "대장", "간질환", "간염", "췌장", "장염", "위염", "역류"],
-    sourceIds: ["gi", "niddk", "mayoclinic"],
+    sourceIds: ["kdca", "gi", "niddk", "mayoclinic"],
   },
   {
     key: "neurology",
     label: "신경과",
     keywords: ["신경과", "신경외과", "뇌졸중", "뇌전증", "편두통", "치매", "파킨슨", "어지럼"],
-    sourceIds: ["ninds", "aan", "hopkinsmedicine"],
+    sourceIds: ["kdca", "ninds", "aan", "hopkinsmedicine"],
   },
   {
     key: "general",
     label: "내과·호흡기·알레르기·산부인과 등 기타",
     keywords: [],
-    sourceIds: ["aaaai", "cdc", "acog", "fda", "hopkinsmedicine", "medlineplus"],
+    sourceIds: ["kdca", "aaaai", "cdc", "acog", "fda", "hopkinsmedicine", "medlineplus"],
   },
 ];
 
@@ -467,7 +485,7 @@ export function getAllowedSourceIds(department: string): string[] {
   return [...getDepartmentSourceIds(department), PUBMED_SOURCE_ID];
 }
 
-/** Gemini 시스템 프롬프트에 넣을 해외 전문 자료 카탈로그 설명문 */
+/** Gemini 시스템 프롬프트에 넣을 국내외 전문 자료 카탈로그 설명문 */
 function buildSourceCatalogPrompt(): string {
   const defLines = SOURCE_DEFS.map(
     (def) => `- ${def.id}: ${def.name} / ${def.org} / ${def.domain}`,
@@ -478,7 +496,7 @@ function buildSourceCatalogPrompt(): string {
     return `· ${rule.label}: ${ids}`;
   }).join("\n");
 
-  return `[해외 전문 자료 카탈로그 — id: 기관명 / 운영 기관 / 도메인]\n${defLines}\n\n[진료과별 우선 선택 id — PubMed(pubmed)는 어느 진료과든 공통으로 1건 포함]\n${deptLines}\n· 공통 의학 논문: pubmed (PubMed · 미국 국립의학도서관 NLM·NIH · pubmed.ncbi.nlm.nih.gov)`;
+  return `[국내외 전문 자료 카탈로그 — id: 기관명 / 운영 기관 / 도메인]\n${defLines}\n\n[진료과별 우선 선택 id — kdca(질병관리청 국가건강정보포털)와 PubMed(pubmed)는 어느 진료과든 공통으로 1건 포함]\n${deptLines}\n· 공통 의학 논문: pubmed (PubMed · 미국 국립의학도서관 NLM·NIH · pubmed.ncbi.nlm.nih.gov)`;
 }
 
 export const SOURCE_CATALOG_PROMPT = buildSourceCatalogPrompt();
