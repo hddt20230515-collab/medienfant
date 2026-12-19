@@ -16,7 +16,8 @@ export function buildSearchLinks(englishTerm: string, abbreviation: string): Med
   return {
     googleImages: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(googleImagesQuery)}`,
     googleImagesQuery,
-    // EBS 〈명의〉 영상 링크는 카카오 동영상 검색으로 실제 공식 영상이 확인될 때만 /api/search 에서 채운다.
+    // EBS 〈명의〉 영상 링크는 실제 공식 영상이 확인될 때만 채운다
+    // (라이브 검색은 /api/search, 기본 예시는 example-data.ts 에서 검증된 영상을 지정).
     ebsYoutubeUrl: null,
     ebsYoutubeTitle: null,
   };

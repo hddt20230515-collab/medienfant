@@ -209,10 +209,11 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
 };
 
 /**
- * 예시 결과에는 검증된 EBS 〈명의〉 유튜브 영상 링크를 넣지 않는다(ebsYoutubeUrl/ebsYoutubeTitle = null).
- * 실제 검색(/api/search)에서만 카카오 동영상 검색으로 확인된 공식 영상이 있을 때 채워진다.
+ * 예시 결과에도 실제 라이브 /api/search?q=돌발성+난청 에서 검증된 EBS 〈명의〉 공식 유튜브 영상을 연결한다.
+ * (YouTube oEmbed 확인: 채널 EBS, 제목 "[EBS 명의] 난청, 골든타임을 놓치지 마라")
+ * 첫 화면에서도 03 명의 섹션의 'EBS 〈명의〉 영상 바로 보기' 배너가 바로 보이게 한다.
  */
-export const EXAMPLE_RESULT: MediMapResult = buildResult(
+const EXAMPLE_BASE_RESULT: MediMapResult = buildResult(
   EXAMPLE_QUERY,
   EXAMPLE_MODEL_OUTPUT,
   {
@@ -221,3 +222,12 @@ export const EXAMPLE_RESULT: MediMapResult = buildResult(
     generatedAt: EXAMPLE_GENERATED_AT,
   },
 );
+
+export const EXAMPLE_RESULT: MediMapResult = {
+  ...EXAMPLE_BASE_RESULT,
+  links: {
+    ...EXAMPLE_BASE_RESULT.links,
+    ebsYoutubeUrl: "https://www.youtube.com/watch?v=-AuduS_wD9o",
+    ebsYoutubeTitle: "[EBS 명의] 난청, 골든타임을 놓치지 마라",
+  },
+};
