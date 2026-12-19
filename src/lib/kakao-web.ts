@@ -275,12 +275,18 @@ function isNonMyeongUiProgram(text: string): boolean {
   return NON_MYEONGUI_PROGRAM_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
+/** 제목에서 `명의` 가 한글 조사 없이 독립된 토큰으로 등장하는지 (〈명의〉 프로그램 표시) */
+const MYEONGUI_TOKEN_PATTERN = /(?:^|[^\uAC00-\uD7A3])명의(?:$|[^\uAC00-\uD7A3])/;
+
 /**
- * 〈명의〉 영상 제목 조건: 제목에 반드시 `명의` 가 포함되어야 하고,
- * [EBS놀이터]·[#EBS평생학교] 같은 키즈·일반 교양 프로그램 영상은 제외한다.
+ * 〈명의〉 영상 제목 조건: 제목에 `명의` 가 프로그램 표시로(한글 조사 없이)
+ * 독립된 토큰으로 포함되어야 한다.
+ *   예) "[EBS 명의] 난청…", "…식도암│명의│#EBS건강", "…｜명의", "명의 - 실명…"
+ *   제외: "안과 명의가 알려주는…" (일반 명사 '명의(名醫)' 뒤에 조사가 붙은 경우)
+ * 또한 [EBS놀이터]·[#EBS평생학교] 같은 키즈·일반 교양 프로그램 영상도 제외한다.
  */
 function isEbsOrMyeongUiTitle(title: string): boolean {
-  if (!title.includes("명의")) return false;
+  if (!MYEONGUI_TOKEN_PATTERN.test(title)) return false;
   return !isNonMyeongUiProgram(title);
 }
 
