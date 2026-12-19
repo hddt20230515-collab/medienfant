@@ -2,15 +2,12 @@
  * 메디앙팡(MediEnfant) 공통 타입 정의
  */
 
-export const SOURCE_IDS = [
-  "medlineplus",
-  "nidcd",
-  "mayoclinic",
-  "clevelandclinic",
-  "msdmanuals",
-] as const;
-
-export type SourceId = (typeof SOURCE_IDS)[number];
+/**
+ * 해외 전문 자료 기관 ID.
+ * 기존 5개 고정 사이트 구조를 벗어나 진료과별 의학협회·대학병원·FDA·PubMed까지
+ * 유연하게 쓰도록 문자열 그대로 둔다. 실제 카탈로그는 sources.ts 의 SOURCE_DEFS 참고.
+ */
+export type SourceId = string;
 
 /** 영문 의학용어를 쪼개 본 조각 하나 (예: Sensorineural → 감각신경성의) */
 export interface WordPart {
@@ -110,6 +107,10 @@ export interface SourceCard {
   name: string;
   nameKo: string;
   org: string;
+  /** 기관 유형 (협회·대학병원·정부기관·논문 DB 등) */
+  kind?: "association" | "hospital" | "government" | "journal" | "general";
+  /** 공식 도메인 (예: aad.org) */
+  domain?: string;
   /** 이 사이트에서 무엇을 보면 좋은지 (한국어) */
   tip: string;
   /** 원문(또는 사이트 검색) URL */

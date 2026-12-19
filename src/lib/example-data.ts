@@ -83,9 +83,9 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
   ],
   sourceTips: [
     {
-      id: "medlineplus",
-      url: "https://medlineplus.gov/hearingdisordersanddeafness.html",
-      tip: "'Hearing Problems and Deafness' 토픽에서 감각신경성 난청의 원인·검사·치료 개요를 볼 수 있어요. 'Sudden hearing loss is a medical emergency'라는 안내도 꼭 확인해 보세요.",
+      id: "enthealth",
+      url: "https://www.enthealth.org/conditions/sensorineural-hearing-loss/",
+      tip: "미국이비인후과학회(AAO-HNS)가 환자용으로 정리한 'Sensorineural Hearing Loss' 페이지예요. 감각신경성 난청의 정의·원인·검사·치료를 환자 눈높이로 설명해요.",
     },
     {
       id: "nidcd",
@@ -101,11 +101,6 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
       id: "clevelandclinic",
       url: "https://my.clevelandclinic.org/health/diseases/sensorineural-hearing-loss",
       tip: "Cleveland Clinic의 'Sensorineural Hearing Loss' 글에서 돌발성 난청(72시간 내 응급)의 정의·검사·치료 옵션을 읽기 쉽게 설명해요.",
-    },
-    {
-      id: "msdmanuals",
-      url: "https://www.msdmanuals.com/professional/ear-nose-and-throat-disorders/hearing-loss/sudden-hearing-loss",
-      tip: "MSD Manual Professional의 'Sudden Hearing Loss' 항목에서 원인 감별, 스테로이드 치료와 고막 내 주사 요법 등 임상 지침을 자세히 다뤄요.",
     },
   ],
   suggestedQueries: ["역류성 식도염", "이석증", "대상포진", "족저근막염", "메니에르병"],

@@ -22,8 +22,9 @@ export default function Disclaimer({ text }: DisclaimerProps) {
           메디앙팡 MediEnfant · 참고용 건강 정보 도구
           <br className="sm:hidden" />{" "}
           <span className="hidden sm:inline">· </span>
-          정보 출처: Google Gemini · 카카오맵 · MedlinePlus · NIH/NIDCD · Mayo
-          Clinic · Cleveland Clinic · MSD Manuals
+          정보 출처: Google Gemini · 카카오맵 · MedlinePlus · NIH (NLM·NIDCD·NIDDK·
+          NINDS·NEI) · PubMed · Mayo Clinic · Cleveland Clinic · Johns Hopkins
+          Medicine · AAP·AAO·AAD·AAOS·ACG·AAN·AAAAI·ACOG · FDA · CDC
         </p>
       </div>
     </footer>

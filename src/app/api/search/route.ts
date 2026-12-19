@@ -4,6 +4,7 @@ import { buildResult } from "@/lib/build-result";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { GeminiError, callGeminiForDisease } from "@/lib/gemini";
 import { fetchKakaoWebSnippets, fetchVerifiedEbsMyeongUiVideo } from "@/lib/kakao-web";
+import { verifySourceCards } from "@/lib/verify-sources";
 import { validateQuery } from "@/lib/validate";
 import type { ApiError, SearchApiResponse } from "@/lib/types";
 
@@ -100,26 +101,37 @@ async function handleSearch(request: NextRequest): Promise<NextResponse<SearchAp
       model,
     });
 
-    // 4) EBS 〈명의〉 공식 영상 연결
+    // 4) EBS 〈명의〉 공식 영상 연결 + 해외 전문 자료 링크 실제 접속 검증(PubMed 실제 논문 연결 포함)
+    //    두 확인 작업은 서로 독립적이므로 병렬로 진행한다.
     //    - 문장형 입력: 보정된 표준 병명(result.koreanName)으로 먼저 찾고, 못 찾으면 원문으로 보완
     //    - 그 밖(원문 검색어로 못 찾음): 기존처럼 표준 병명이 검색어와 다르면(일상어·오타·구체 증상 검색 등)
     //      그 표준 병명으로 한 번 더 확인해 링크를 채운다.
     const standardName = built.koreanName.replace(/\s+/g, " ").trim();
-    let verifiedEbsVideo = rawQueryEbsVideo;
-    if (isSentenceQuery) {
-      verifiedEbsVideo = null;
-      if (standardName) {
+
+    const resolveEbsVideo = async () => {
+      let verifiedEbsVideo = rawQueryEbsVideo;
+      if (isSentenceQuery) {
+        verifiedEbsVideo = null;
+        if (standardName) {
+          verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
+        }
+        if (!verifiedEbsVideo && standardName !== query) {
+          verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(query);
+        }
+      } else if (!verifiedEbsVideo && standardName && standardName !== query) {
         verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
       }
-      if (!verifiedEbsVideo && standardName !== query) {
-        verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(query);
-      }
-    } else if (!verifiedEbsVideo && standardName && standardName !== query) {
-      verifiedEbsVideo = await fetchVerifiedEbsMyeongUiVideo(standardName);
-    }
+      return verifiedEbsVideo;
+    };
+
+    const [verifiedEbsVideo, verifiedSources] = await Promise.all([
+      resolveEbsVideo(),
+      verifySourceCards(built.sources, built.englishTerm),
+    ]);
 
     const result = {
       ...built,
+      sources: verifiedSources,
       links: {
         ...built.links,
         ebsYoutubeUrl: verifiedEbsVideo?.url ?? null,

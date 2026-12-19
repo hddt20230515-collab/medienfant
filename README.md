@@ -317,7 +317,8 @@ medimap-web/
    └─ lib/
       ├─ types.ts               # 공통 타입 · 면책 문구
       ├─ example-data.ts        # 기본 예시 (돌발성 난청 / SSNHL)
-      ├─ sources.ts             # 신뢰 사이트 5곳 정의 · URL 도메인 검증
+      ├─ sources.ts             # 진료과별 해외 전문 자료 카탈로그(협회·대학병원·FDA·PubMed) · URL 도메인 검증
+      ├─ verify-sources.ts      # URL 실제 접속 검증(HEAD/GET, 1.8초) · PubMed 실제 논문 자동 연결(E-utilities)
       ├─ links.ts               # Google 이미지 검색 · 카카오맵 · 검색 링크 생성
       ├─ image-compress.ts      # 클라이언트 이미지 축소·JPEG 압축
       ├─ build-result.ts        # 모델 출력 → 화면용 결과 정규화
@@ -327,17 +328,29 @@ medimap-web/
       └─ validate.ts            # 검색어 검증
 ```
 
-### 추천 사이트 목록
+### 해외 전문 자료 카탈로그
+
+진료과(`recommendedDepartment`)에 맞는 해외 전문 기관 카탈로그를 `src/lib/sources.ts`에 정의합니다. 카드에는 진료과 기관 3~4개 + 공통 의학 논문 **PubMed 1건**(실제 PMID로 자동 연결)이 포함됩니다.
 
 | id | 사이트 | 운영 |
 | --- | --- | --- |
-| `medlineplus` | MedlinePlus | 미국 국립의학도서관 (NLM · NIH) |
+| `healthychildren` | HealthyChildren.org | 미국소아과학회 (AAP) |
+| `aad` | AAD | 미국피부과학회 |
+| `enthealth` | ENT Health | 미국이비인후과학회 (AAO-HNS) |
 | `nidcd` | NIDCD (NIH) | 미국 국립난청·의사소통장애 연구소 |
-| `mayoclinic` | Mayo Clinic | 미국 메이오 클리닉 |
-| `clevelandclinic` | Cleveland Clinic | 미국 클리블랜드 클리닉 |
-| `msdmanuals` | MSD Manuals | MSD · Merck Manuals |
+| `orthoinfo` | OrthoInfo | 미국정형외과학회 (AAOS) |
+| `aao` / `nei` | AAO Eye Health / NEI (NIH) | 미국안과학회 / 미국 국립안연구소 |
+| `gi` / `niddk` | ACG / NIDDK (NIH) | 미국소화기학회 / 미국 국립당뇨병·소화기·신장병 연구소 |
+| `ninds` / `aan` | NINDS (NIH) / AAN | 미국 국립신경질환·뇌졸중 연구소 / 미국신경과학회 |
+| `aaaai` / `cdc` / `acog` / `fda` | AAAAI / CDC / ACOG / FDA | 미국 알레르기·천식·면역학회 / CDC / 미국산부인과학회 / 미국 식품의약국 |
+| `medlineplus` / `mayoclinic` / `clevelandclinic` / `hopkinsmedicine` | MedlinePlus / Mayo Clinic / Cleveland Clinic / Johns Hopkins Medicine | NLM(NIH) / 메이오 클리닉 / 클리블랜드 클리닉 / 존스홉킨스 의대·병원 |
+| `pubmed` | PubMed (NIH) | 미국 국립의학도서관 (NLM · NIH) |
 
-각 카드에는 **원문 보기**(AI가 확인한 공식 글이 있으면 그 주소, 없으면 사이트 검색), **이 사이트에서 더 찾기** 링크가 함께 제공됩니다.
+- **진료과별**: 소아청소년과(healthychildren·medlineplus·mayoclinic·fda), 피부과(aad·mayoclinic·clevelandclinic·medlineplus), 이비인후과(enthealth·nidcd·mayoclinic·clevelandclinic), 정형외과·재활의학과(orthoinfo·mayoclinic·clevelandclinic·hopkinsmedicine), 안과(aao·nei·mayoclinic), 소화기내과(gi·niddk·mayoclinic), 신경과(ninds·aan·hopkinsmedicine), 기타(aaaai·cdc·acog·fda·hopkinsmedicine·medlineplus) + 공통 `pubmed`.
+- **링크 검증**: AI가 제시한 URL은 HTTP `HEAD`(거부 시 `GET`+Range, 1.8초 타임아웃)로 실제 200~399 정상 응답이고 404/에러 페이지가 아닐 때만 직접 링크로 노출합니다. 실패·빈 URL은 공식 도메인 검색 URL로 대체하고 `isSearchFallback: true`로 표시합니다.
+- **PubMed**: NIH E-utilities(esearch, 1.5초 타임아웃)로 실제 PMID를 조회해 `https://pubmed.ncbi.nlm.nih.gov/{pmid}/`로 연결합니다(실패 시 PubMed 검색 링크).
+
+각 카드에는 **글 바로 보기**(검증된 직접 링크) 또는 **사이트 내 관련글 검색**(검색 폴백) 버튼과, 직접 링크일 때 **이 사이트에서 더 찾기** 링크가 함께 제공됩니다.
 
 ---
 

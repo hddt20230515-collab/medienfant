@@ -1,5 +1,11 @@
 import { buildDepartmentLinks, buildSearchLinks } from "./links";
-import { SOURCE_DEFS, SOURCE_DEF_BY_ID, isAllowedSourceUrl, isSourceId } from "./sources";
+import {
+  PUBMED_SOURCE_ID,
+  SOURCE_DEF_BY_ID,
+  getDepartmentSourceIds,
+  isAllowedSourceUrl,
+  isSourceId,
+} from "./sources";
 import {
   DISCLAIMER_TEXT,
   type DietGuide,
@@ -7,7 +13,6 @@ import {
   type ModelOutput,
   type ModelSourceTip,
   type SourceCard,
-  type SourceId,
   type TopDoctor,
 } from "./types";
 
@@ -101,37 +106,86 @@ export function buildFallbackTopDoctors(
   }));
 }
 
-/** 사이트별 카드 5개를 만든다. AI가 준 URL은 도메인을 검증해 안전할 때만 사용한다. */
+/**
+ * 진료과에 맞는 해외 전문 자료 카드 4~5개(PubMed 공통 논문 1건 포함)를 만든다.
+ * - AI가 고른 기관 중 해당 진료과 카탈로그에 있는 기관을 우선 쓰고, 부족하면 진료과 기본 기관으로 채운다.
+ * - AI가 준 URL은 도메인을 검증해 안전할 때만 쓰고, 아니면 공식 도메인 검색 URL로 폴백한다.
+ * - 실제 URL 접속 검증(HTTP 200~399)과 PubMed 실제 논문 연결은 verify-sources.ts 에서 후처리한다.
+ */
 export function buildSourceCards(
   englishTerm: string,
   tips: ModelSourceTip[],
+  department: string,
 ): SourceCard[] {
-  const tipById = new Map<SourceId, { url: string; tip: string }>();
+  const tipById = new Map<string, { url: string; tip: string }>();
+  const modelOrder: string[] = [];
   for (const raw of Array.isArray(tips) ? tips : []) {
     if (!raw || !isSourceId(raw.id)) continue;
     if (tipById.has(raw.id)) continue;
     tipById.set(raw.id, { url: clampText(raw.url, 500), tip: clampText(raw.tip, 500) });
+    modelOrder.push(raw.id);
   }
 
-  return SOURCE_DEFS.map((def) => {
-    const fromModel = tipById.get(def.id);
+  const departmentIds = getDepartmentSourceIds(department);
+  const selected: string[] = [];
+
+  // 1) AI가 고른 기관 중 이 진료과 카탈로그에 있는 기관을 우선 선택 (최대 4개, PubMed는 따로 추가)
+  for (const id of modelOrder) {
+    if (selected.length >= 4) break;
+    if (id === PUBMED_SOURCE_ID) continue;
+    if (departmentIds.includes(id) && !selected.includes(id)) selected.push(id);
+  }
+  // 2) 부족하면 진료과 카탈로그의 기본 기관으로 채운다
+  for (const id of departmentIds) {
+    if (selected.length >= 4) break;
+    if (!selected.includes(id)) selected.push(id);
+  }
+
+  const toCard = (id: string): SourceCard | null => {
+    const def = SOURCE_DEF_BY_ID[id];
+    if (!def) return null;
+    const fromModel = tipById.get(id);
     const searchUrl = def.searchUrl(englishTerm);
     const modelUrl = fromModel?.url ?? "";
     const hasDirectUrl = isAllowedSourceUrl(modelUrl, def);
-    const url = hasDirectUrl ? modelUrl : searchUrl;
-    const isSearchFallback = !hasDirectUrl;
-
     return {
       id: def.id,
       name: def.name,
       nameKo: def.nameKo,
       org: def.org,
+      kind: def.kind,
+      domain: def.domain,
       tip: fromModel?.tip?.trim() ? fromModel.tip : def.defaultTip,
-      url,
-      isSearchFallback,
+      url: hasDirectUrl ? modelUrl : searchUrl,
+      isSearchFallback: !hasDirectUrl,
       searchUrl,
     };
-  });
+  };
+
+  const cards = selected
+    .map(toCard)
+    .filter((card): card is SourceCard => card !== null);
+
+  // 3) 공통 의학 논문(PubMed) 1건은 항상 포함. 실제 PMID 연결·검증은 verify-sources.ts 에서 한다.
+  const pubmedDef = SOURCE_DEF_BY_ID[PUBMED_SOURCE_ID];
+  if (pubmedDef) {
+    const pubTip = tipById.get(PUBMED_SOURCE_ID)?.tip?.trim();
+    const searchUrl = pubmedDef.searchUrl(englishTerm);
+    cards.push({
+      id: pubmedDef.id,
+      name: pubmedDef.name,
+      nameKo: pubmedDef.nameKo,
+      org: pubmedDef.org,
+      kind: pubmedDef.kind,
+      domain: pubmedDef.domain,
+      tip: pubTip || pubmedDef.defaultTip,
+      url: searchUrl,
+      isSearchFallback: true,
+      searchUrl,
+    });
+  }
+
+  return cards.slice(0, 5);
 }
 
 export interface BuildResultMeta {
@@ -189,7 +243,7 @@ export function buildResult(
     checklist: clampList(model.checklist, 8, 300),
     questions: clampList(model.questions, 8, 300),
     links: buildSearchLinks(englishTerm, abbreviation),
-    sources: buildSourceCards(englishTerm, model.sourceTips),
+    sources: buildSourceCards(englishTerm, model.sourceTips, recommendedDepartment),
     recommendedDepartment,
     departmentLinks: buildDepartmentLinks(recommendedDepartment),
     topDoctors,

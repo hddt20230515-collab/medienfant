@@ -20,7 +20,6 @@ import {
   ListChecksIcon,
   LocationIcon,
   MessageIcon,
-  ShieldIcon,
   SparklesIcon,
   YouTubeIcon,
 } from "./icons";
@@ -595,12 +594,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </p>
       </section>
 
-      {/* ── 6. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
+      {/* ── 6. 해외 전문 자료 (진료과별 협회·대학병원·FDA·PubMed) ─────── */}
       <section className={CARD}>
         <SectionHeading
-          icon={<ShieldIcon className="h-5 w-5" />}
-          title="믿을 수 있는 영문 의료 사이트"
-          desc="공신력 있는 기관의 원문을 확인하고, 이 사이트에서 관련 글을 더 찾아보세요."
+          icon={<GlobeIcon className="h-5 w-5" />}
+          title="해외 전문 자료"
+          desc="관련글을 더 확인해 보세요"
         />
 
         <div className="mt-4 grid gap-3">
@@ -618,6 +617,9 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   {source.org}
                 </span>
               </div>
+              {source.domain ? (
+                <p className="mt-0.5 text-sm font-semibold text-mint-700">{source.domain}</p>
+              ) : null}
 
               <p className="mt-2 text-base leading-relaxed text-slate-700">{source.tip}</p>
 
@@ -626,10 +628,15 @@ export default function ResultView({ result }: { result: MediMapResult }) {
                   href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={
+                    source.isSearchFallback
+                      ? `${source.name} 사이트 내 관련글 검색`
+                      : `${source.name} 관련 글 바로 보기`
+                  }
                   className={PRIMARY_LINK}
                 >
                   <ExternalIcon className="h-3.5 w-3.5" />
-                  {source.isSearchFallback ? "사이트에서 찾기" : "원문 보기"}
+                  {source.isSearchFallback ? "사이트 내 관련글 검색" : "글 바로 보기"}
                 </a>
 
                 {!source.isSearchFallback ? (
