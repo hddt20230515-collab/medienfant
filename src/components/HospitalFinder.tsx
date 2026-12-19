@@ -86,7 +86,8 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
         }
         setHospitals(data.hospitals);
         setTotalCount(data.totalCount);
-        setRadius(data.radius);
+        // 지역명 검색은 radius 0을 돌려주므로, 현재 위치 안내 문구의 반경은 그대로 둔다.
+        if (data.radius > 0) setRadius(data.radius);
         setStatus("done");
       })
       .catch(() => {
