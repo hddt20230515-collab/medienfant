@@ -21,7 +21,6 @@ import {
   PhotoIcon,
   RefreshIcon,
   SearchIcon,
-  ShieldIcon,
   SparklesIcon,
 } from "./icons";
 
@@ -445,9 +444,7 @@ export default function MediMapApp({
     // 동의 체크 없이 파일이 들어오는 경우를 막는 방어 코드
     if (!photoConsent) {
       if (file) {
-        setPhotoConsentError(
-          "사진 분석 전에 위 동의 항목에 체크해 주세요. 체크해야 사진을 찍거나 올릴 수 있어요.",
-        );
+        setPhotoConsentError("사진 분석 전에 위 동의 항목에 체크해 주세요.");
         photoConsentRef.current?.focus();
       }
       return;
@@ -476,9 +473,7 @@ export default function MediMapApp({
   /** 사진 버튼 클릭 — 동의 체크가 없으면 파일 선택기를 열지 않고 체크를 유도한다. */
   function requestImageInput(target: HTMLInputElement | null) {
     if (!photoConsent) {
-      setPhotoConsentError(
-        "사진 분석 전에 위 동의 항목에 체크해 주세요. 체크해야 사진을 찍거나 올릴 수 있어요.",
-      );
+      setPhotoConsentError("사진 분석 전에 위 동의 항목에 체크해 주세요.");
       photoConsentRef.current?.focus();
       return;
     }
@@ -541,9 +536,6 @@ export default function MediMapApp({
               아이부터 어른까지 우리 가족 건강 길잡이
             </p>
           </div>
-          <span className="ml-auto hidden shrink-0 rounded-full bg-mint-50 px-3 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300 sm:inline">
-            참고용 건강 정보
-          </span>
         </div>
       </header>
 
@@ -580,15 +572,15 @@ export default function MediMapApp({
       </div>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5 sm:pt-7">
-        {/* ── 검색 영역 ─────────────────────────────────────── */}
-        <section aria-label="병명·사진 검색">
+        {/* ── 검색 영역 (입력) ───────────────────────────────── */}
+        <section
+          aria-label="병명·사진 검색"
+          className="rounded-3xl border-2 border-mint-500 bg-gradient-to-b from-mint-100 via-mint-50 to-white p-4 shadow-xl shadow-ink-900/10 sm:p-6"
+        >
           <h1 className="text-2xl font-extrabold leading-snug tracking-tight text-ink-900 text-balance sm:text-3xl">
             평소 쓰는 병명,{" "}
             <span className="text-mint-600">쉬운 해설과 주변 병원·명의</span>까지 한눈에
           </h1>
-          <p className="mt-1.5 text-base leading-relaxed text-ink-800">
-            증상·병명을 입력하거나 사진을 올려 보세요. (예: 돌발성 난청, 대상포진)
-          </p>
 
           {/* ── 대상 연령 토글 (영유아·어린이 / 성인·전체) ─────────── */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -598,7 +590,7 @@ export default function MediMapApp({
             <div
               role="group"
               aria-labelledby="age-group-label"
-              className="inline-flex rounded-full bg-mint-50 p-1 ring-1 ring-mint-300"
+              className="inline-flex rounded-full bg-white p-1 ring-2 ring-mint-400"
             >
               <button
                 type="button"
@@ -625,9 +617,6 @@ export default function MediMapApp({
                 🧑 성인·전체
               </button>
             </div>
-            <span className="text-sm font-semibold text-ink-800">
-              {ageGroup === "pediatric" ? "소아 기준으로 안내해요" : "아이 증상이면 👶 선택"}
-            </span>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -635,28 +624,23 @@ export default function MediMapApp({
             <form
               onSubmit={handleSubmit}
               role="search"
-              className="flex flex-col justify-between rounded-2xl border-2 border-mint-300 bg-white p-5 shadow-sm"
+              className="flex flex-col justify-between rounded-2xl border-2 border-mint-500 bg-white p-4 shadow-lg shadow-mint-900/15 sm:p-5"
             >
-              <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-100 text-mint-700 ring-1 ring-mint-200">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-600 text-white shadow-md shadow-mint-600/30">
                   <SearchIcon className="h-6 w-6" />
                 </span>
-                <div className="min-w-0">
-                  <label
-                    htmlFor="medimap-query"
-                    className="block text-lg font-bold leading-snug text-ink-900 sm:text-xl"
-                  >
-                    병명으로 찾기
-                  </label>
-                  <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    증상이나 병명을 입력하세요
-                  </p>
-                </div>
+                <label
+                  htmlFor="medimap-query"
+                  className="block text-xl font-extrabold leading-snug text-ink-900 sm:text-2xl"
+                >
+                  병명으로 찾기
+                </label>
               </div>
 
               <div className="mt-4 flex items-center gap-2">
                 <div className="relative min-w-0 flex-1">
-                  <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-mint-500/70" />
+                  <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-mint-600" />
                   <input
                     id="medimap-query"
                     ref={inputRef}
@@ -671,13 +655,13 @@ export default function MediMapApp({
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
                     placeholder="병명을 입력하세요 (예: 이석증)"
-                    className="h-12 w-full rounded-xl border border-mint-300 bg-white pl-10 pr-3 text-base text-ink-900 shadow-sm shadow-ink-700/5 outline-none transition placeholder:text-slate-600 focus:border-mint-500 focus:ring-4 focus:ring-mint-100 sm:h-13"
+                    className="h-14 w-full rounded-xl border-2 border-mint-400 bg-mint-50/60 pl-11 pr-3 text-lg font-semibold text-ink-900 shadow-inner outline-none transition placeholder:font-medium placeholder:text-slate-600 focus:border-mint-600 focus:bg-white focus:ring-4 focus:ring-mint-200 sm:h-15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-5 text-base font-bold text-white shadow-sm shadow-ink-700/15 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
+                  className="inline-flex h-14 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-ink-700 to-mint-600 px-6 text-lg font-extrabold text-white shadow-md shadow-ink-700/25 transition hover:from-ink-800 hover:to-mint-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-15"
                 >
                   {loading ? "찾는 중…" : "검색"}
                 </button>
@@ -685,19 +669,14 @@ export default function MediMapApp({
             </form>
 
             {/* ── 카드 2: 사진으로 찾기 (외상·증상 사진 업로드) ── */}
-            <div className="flex flex-col justify-between rounded-2xl border-2 border-mint-300 bg-mint-50/40 p-5 shadow-sm">
-              <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-600 text-white shadow-sm">
+            <div className="flex flex-col justify-between rounded-2xl border-2 border-mint-500 bg-white p-4 shadow-lg shadow-mint-900/15 sm:p-5">
+              <div className="flex items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-mint-600 text-white shadow-md shadow-mint-600/30">
                   <PhotoIcon className="h-6 w-6" />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-lg font-bold leading-snug text-ink-900 sm:text-xl">
-                    사진으로 찾기
-                  </p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    다친 부위·발진·외상 사진
-                  </p>
-                </div>
+                <p className="text-xl font-extrabold leading-snug text-ink-900 sm:text-2xl">
+                  사진으로 찾기
+                </p>
               </div>
 
               <input
@@ -719,10 +698,10 @@ export default function MediMapApp({
                 aria-hidden="true"
                 tabIndex={-1}
               />
-              {/* 사진 업로드 전 필수 동의 체크박스 */}
+              {/* 사진 업로드 전 필수 동의 체크박스 (고지·경고 통합 1줄) */}
               <label
                 htmlFor="photo-consent"
-                className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-mint-300 bg-white px-3.5 py-3 text-[13px] leading-relaxed text-ink-900 shadow-sm transition hover:border-mint-400"
+                className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-mint-300 bg-mint-50 px-3.5 py-3 text-[13px] font-semibold leading-snug text-ink-900 shadow-sm transition hover:border-mint-500"
               >
                 <input
                   id="photo-consent"
@@ -737,7 +716,7 @@ export default function MediMapApp({
                   className="mt-0.5 h-5 w-5 shrink-0 accent-mint-600"
                 />
                 <span>
-                  AI 진단 아님 · 사진 Google Gemini(미국) 일시 전송 · 만 14세 미만 보호자 동의
+                  참고용 · Google Gemini(미국) 일시 전송 · 보호자 확인 동의 (응급·얼굴·민감부위 촬영 금지)
                 </span>
               </label>
 
@@ -747,7 +726,7 @@ export default function MediMapApp({
                   onClick={() => requestImageInput(cameraInputRef.current)}
                   disabled={imageAnalyzing}
                   aria-describedby="photo-consent"
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-mint-600 to-mint-500 px-3 text-base font-semibold text-white shadow-sm shadow-mint-700/20 transition hover:from-mint-700 hover:to-mint-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
+                  className="inline-flex h-14 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-mint-600 to-mint-500 px-3 text-base font-extrabold text-white shadow-md shadow-mint-700/25 transition hover:from-mint-700 hover:to-mint-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-15"
                 >
                   <CameraIcon className="h-5 w-5 shrink-0" />
                   사진 찍기
@@ -757,7 +736,7 @@ export default function MediMapApp({
                   onClick={() => requestImageInput(albumInputRef.current)}
                   disabled={imageAnalyzing}
                   aria-describedby="photo-consent"
-                  className="inline-flex h-12 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-base font-semibold text-mint-700 shadow-sm ring-2 ring-mint-400 transition hover:bg-mint-50 hover:text-ink-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-13"
+                  className="inline-flex h-14 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-base font-extrabold text-mint-700 shadow-sm ring-2 ring-mint-500 transition hover:bg-mint-50 hover:text-ink-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 focus-visible:ring-offset-2 sm:h-15"
                 >
                   <PhotoIcon className="h-5 w-5 shrink-0" />
                   사진 올리기
@@ -774,22 +753,6 @@ export default function MediMapApp({
                   <span>{photoConsentError}</span>
                 </p>
               ) : null}
-
-              {/* 응급 상황·민감 부위 촬영 금지 경고 */}
-              <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-red-50 px-3 py-2.5 text-[13px] font-bold leading-relaxed text-red-900 ring-1 ring-red-200">
-                <span aria-hidden="true" className="shrink-0">⚠️</span>
-                <span>
-                  출혈·호흡곤란·화상 등 응급 상황, 얼굴·생식기 부위는 촬영 금지 · 바로 119·병원
-                </span>
-              </p>
-
-              {/* 사진 개인정보·전송 고지 */}
-              <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-ink-800">
-                <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
-                <span>
-                  사진은 분석 후 서버에 저장하지 않아요 · 얼굴·이름표는 가려 주세요
-                </span>
-              </p>
             </div>
           </div>
 
@@ -857,8 +820,17 @@ export default function MediMapApp({
           </div>
         </section>
 
+        {/* ── 입력 / 결과 구분선 ─────────────────────────────── */}
+        <div className="my-6 flex items-center gap-3">
+          <span aria-hidden="true" className="h-1.5 flex-1 rounded-full bg-gradient-to-r from-mint-600 to-mint-400" />
+          <h2 className="shrink-0 rounded-full bg-ink-700 px-3.5 py-1 text-sm font-extrabold text-white shadow-sm">
+            검색 결과
+          </h2>
+          <span aria-hidden="true" className="h-1.5 flex-1 rounded-full bg-gradient-to-l from-mint-600 to-mint-400" />
+        </div>
+
         {/* ── 결과 영역 ─────────────────────────────────────── */}
-        <div className="mt-6">
+        <div role="region" aria-label="검색 결과">
           {imageStatus ? (
             <div className="mb-5">
               <ImageAnalysisCard

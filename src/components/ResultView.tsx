@@ -335,7 +335,7 @@ function EmergencyCallout({ text }: { text: string }) {
         ))}
       </ul>
       <p className="mt-2.5 text-sm font-semibold leading-relaxed text-red-800">
-        하나라도 해당되면 기다리지 말고 바로 병원·응급실로 가세요.
+        하나라도 해당되면 바로 병원·응급실로 가세요.
       </p>
     </div>
   );
@@ -571,12 +571,10 @@ export default function ResultView({ result }: { result: MediMapResult }) {
       {isExample ? (
         <p
           role="note"
-          className="flex items-center gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-2 text-sm font-extrabold leading-snug text-amber-950 shadow-sm shadow-amber-500/10"
+          className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-400 bg-amber-50 px-3.5 py-1.5 text-sm font-extrabold leading-snug text-amber-950 shadow-sm shadow-amber-500/10"
         >
           <span aria-hidden="true" className="shrink-0">📌</span>
-          <span className="min-w-0 truncate">
-            예시 화면 ({result.koreanName} 샘플) — 검색하면 내 결과로 바뀌어요
-          </span>
+          <span className="min-w-0">예시 화면 ({result.koreanName})</span>
         </p>
       ) : null}
 
@@ -627,13 +625,6 @@ export default function ResultView({ result }: { result: MediMapResult }) {
             </span>
           </div>
 
-          <p
-            role="note"
-            className="mt-2 flex items-center gap-1.5 text-[13px] font-bold leading-snug text-ink-800"
-          >
-            <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-            <span>의료 진단이 아닌 참고 정보 · 응급 시 119·129</span>
-          </p>
         </div>
 
         {hasStructuredSummary ? (
@@ -868,8 +859,7 @@ export default function ResultView({ result }: { result: MediMapResult }) {
           </ol>
         ) : (
           <p className="mt-3 rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
-            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
-            {result.recommendedDepartment}) 병원을 찾아보세요.
+            참고 의료진 정보가 없어요 — 위 진료받을 곳에서 {result.recommendedDepartment} 병원을 찾아보세요.
           </p>
         )}
 
@@ -1016,13 +1006,12 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
             <p className="flex items-start gap-1.5 rounded-2xl bg-mint-50 p-3.5 text-sm leading-relaxed text-ink-800 ring-1 ring-mint-200">
               <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
-              식단 안내는 일반적인 회복 참고용이며, 아이의 알레르기·연령에 따라 조절해 주세요.
+              식단은 참고용 — 알레르기·연령에 맞게 조절하세요.
             </p>
           </div>
         ) : (
           <p className="rounded-2xl bg-mint-50 p-4 text-base leading-relaxed text-ink-800 ring-1 ring-mint-200">
-            이 병명에 대한 맞춤 식단·생활 관리 안내가 아직 준비되지 않았어요. 위 챕터의 생활 관리
-            내용을 참고하고, 식이 제한이 필요하면 의료진과 상의하세요.
+            맞춤 식단 안내가 없어요 — 식이 제한은 의료진과 상의하세요.
           </p>
         )}
       </ChapterSection>
@@ -1070,16 +1059,13 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
           <p className="mt-3 flex items-start gap-1.5 text-sm leading-relaxed text-slate-700">
             <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-            이미지의 저작권은 원작자에게 있어요. 검색 결과를 사용할 때는 이미지의 출처와
-            라이선스를 꼭 확인하세요.
+            이미지 저작권은 원작자에게 있어요 · 사용 전 출처·라이선스를 확인하세요.
           </p>
         </div>
 
         {/* 국내외 전문 자료 */}
         <div className="mt-4">
-          <SectionHeading icon={<GlobeIcon className="h-5 w-5" />} title="국내외 전문 자료" />
-
-          <div className="mt-4 grid gap-3">
+          <div className="grid gap-3">
             {result.sources.map((source) => (
               <div
                 key={source.id}

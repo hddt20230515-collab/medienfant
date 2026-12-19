@@ -38,7 +38,7 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-export default function HospitalFinder({ department, koreanName, links }: HospitalFinderProps) {
+export default function HospitalFinder({ department, links }: HospitalFinderProps) {
   const [status, setStatus] = useState<FinderStatus>("idle");
   const [mode, setMode] = useState<FinderMode>("nearby");
   const [hospitals, setHospitals] = useState<Hospital[]>([]);
@@ -203,22 +203,18 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 ring-1 ring-indigo-200">
             <HospitalIcon className="h-5 w-5" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
-              🌙 달빛어린이병원 (야간·휴일 소아진료)
-              <ExternalIcon className="h-4 w-4 text-slate-600" />
-            </span>
-            <span className="mt-1 block text-sm text-slate-700">
-              야간·휴일에 아이가 갑자기 아플 때 진료 가능한 달빛어린이병원을 보건복지부 안내에서 확인해요.
-            </span>
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
+            🌙 달빛어린이병원
+            <span className="text-sm font-bold text-indigo-700">야간·휴일 소아진료</span>
+            <ExternalIcon className="h-4 w-4 shrink-0 text-slate-600" />
           </span>
         </a>
       </div>
 
       {/* 위치 정보 활용 안내 (위치 권한 버튼 위) */}
-      <p className="mb-2 flex items-start gap-1.5 text-sm font-semibold leading-relaxed text-ink-800">
-        <LocationIcon className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
-        현재 위치는 주변 병원 검색에만 쓰이며 저장되지 않습니다.
+      <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold leading-snug text-ink-800">
+        <LocationIcon className="h-4 w-4 shrink-0 text-sky-600" />
+        현재 위치는 병원 검색에만 사용 · 저장 안 함
       </p>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -233,7 +229,7 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
         </button>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-slate-700">
-        현재 위치를 확인해 반경 {Math.round(radius / 1000)}km 안의 {department} 병원을 가까운 순서로 찾아요.
+        반경 {Math.round(radius / 1000)}km 안 {department} 병원을 가까운 순서로 찾아요.
       </p>
 
       {/* 지역명으로 찾기 — 위치 권한 없이도 사용할 수 있어요 */}
@@ -366,14 +362,13 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           ) : (
             <div className="rounded-2xl border border-mint-200 bg-mint-50 p-4 text-base leading-relaxed text-ink-800">
               {isRegionResult
-                ? `'${searchedRegion}' 주변에서 '${department}' 검색 결과가 없어요. 지역명을 더 넓게(예: 인천, 서울 강남) 입력하거나 아래 카카오맵에서 찾아보세요.`
-                : `반경 ${Math.round(radius / 1000)}km 안에 '${department}' 검색 결과가 없어요. 아래 카카오맵에서 더 넓은 범위로 찾아보세요.`}
+                ? `'${searchedRegion}' 주변에 '${department}' 결과가 없어요 — 더 넓은 지역명이나 카카오맵에서 찾아보세요.`
+                : `반경 ${Math.round(radius / 1000)}km 안에 '${department}' 결과가 없어요 — 카카오맵에서 더 넓게 찾아보세요.`}
             </div>
           )}
           <p className="mt-2 flex items-start gap-1.5 text-sm leading-relaxed text-slate-700">
             <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-            주변 병원 정보는 카카오맵 장소 검색 결과예요. 실제 진료 가능 여부·진료시간·예약은 병원에 직접
-            확인하세요.
+            카카오맵 검색 결과 · 진료 가능 여부·진료시간은 병원에 직접 확인하세요.
           </p>
         </div>
       ) : null}
@@ -387,9 +382,6 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
             <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div className="min-w-0 flex-1">
               <p className="font-bold">{errorMessage}</p>
-              <p className="mt-1 text-amber-900">
-                아래 &lsquo;{koreanName}&rsquo; 추천 진료과({department}) 지도 검색은 바로 열 수 있어요.
-              </p>
               <button
                 type="button"
                 onClick={retry}
@@ -413,14 +405,9 @@ export default function HospitalFinder({ department, koreanName, links }: Hospit
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-500 ring-1 ring-mint-200">
             <LocationIcon className="h-5 w-5" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
-              카카오맵에서 &lsquo;{department}&rsquo; 검색
-              <ExternalIcon className="h-4 w-4 text-slate-600" />
-            </span>
-            <span className="mt-1 block text-sm text-slate-700">
-              내 주변 병원 검색을 쓸 수 없을 때도 바로 이동할 수 있어요.
-            </span>
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-base font-extrabold text-ink-900 group-hover:text-ink-700">
+            카카오맵에서 &lsquo;{department}&rsquo; 검색
+            <ExternalIcon className="h-4 w-4 shrink-0 text-slate-600" />
           </span>
         </a>
       </div>
