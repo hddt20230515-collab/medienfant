@@ -37,6 +37,8 @@ interface MediMapAppProps {
 }
 
 const MAX_QUERY_LENGTH = 60;
+/** 추천·증상 칩을 한 번에 보여 줄 기본 개수 (나머지는 '더보기'로 펼침) */
+const CORE_CHIP_COUNT = 4;
 const MOONLIGHT_HOSPITAL_URL = "https://www.e-gen.or.kr/moonlight/main.do";
 
 /** 병명을 몰라도 1탭으로 검색할 수 있는 증상 빠른 진입 버튼 (연령대별 검색어) */
@@ -230,6 +232,9 @@ export default function MediMapApp({
   const [photoConsent, setPhotoConsent] = useState(false);
   const [photoConsentError, setPhotoConsentError] = useState("");
   const photoConsentRef = useRef<HTMLInputElement | null>(null);
+  // 추천·증상 칩은 핵심 4개만 먼저 보여 주고 나머지는 '더보기'로 펼친다.
+  const [showAllSeasonal, setShowAllSeasonal] = useState(false);
+  const [showAllSymptoms, setShowAllSymptoms] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const imageAbortRef = useRef<AbortController | null>(null);
@@ -506,6 +511,14 @@ export default function MediMapApp({
   }
 
   const imageAnalyzing = imageStatus === "analyzing";
+  const visibleSeasonalQueries = showAllSeasonal
+    ? seasonalQueries.queries
+    : seasonalQueries.queries.slice(0, CORE_CHIP_COUNT);
+  const visibleSymptoms = showAllSymptoms
+    ? SYMPTOM_SHORTCUTS
+    : SYMPTOM_SHORTCUTS.slice(0, CORE_CHIP_COUNT);
+  const hasMoreSeasonal = seasonalQueries.queries.length > CORE_CHIP_COUNT;
+  const hasMoreSymptoms = SYMPTOM_SHORTCUTS.length > CORE_CHIP_COUNT;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -526,7 +539,6 @@ export default function MediMapApp({
             </p>
             <p className="truncate text-sm font-medium text-ink-800">
               아이부터 어른까지 우리 가족 건강 길잡이
-              <span className="hidden sm:inline"> · 소아 증상은 더 세심하게</span>
             </p>
           </div>
           <span className="ml-auto hidden shrink-0 rounded-full bg-mint-50 px-3 py-1 text-sm font-bold text-ink-800 ring-1 ring-mint-300 sm:inline">
@@ -574,10 +586,8 @@ export default function MediMapApp({
             평소 쓰는 병명,{" "}
             <span className="text-mint-600">쉬운 해설과 주변 병원·명의</span>까지 한눈에
           </h1>
-          <p className="mt-2 text-base leading-relaxed text-ink-800">
-            아이부터 어른까지 우리 가족의 증상·병명을 입력하거나, 증상 부위 사진을 올려 보세요. 소아
-            증상은 탈수·고열·호흡곤란 등 아이가 특히 주의할 점까지 더 세심하게 안내해요. (예: 돌발성
-            난청, 역류성 식도염, 대상포진)
+          <p className="mt-1.5 text-base leading-relaxed text-ink-800">
+            증상·병명을 입력하거나 사진을 올려 보세요. (예: 돌발성 난청, 대상포진)
           </p>
 
           {/* ── 대상 연령 토글 (영유아·어린이 / 성인·전체) ─────────── */}
@@ -616,9 +626,7 @@ export default function MediMapApp({
               </button>
             </div>
             <span className="text-sm font-semibold text-ink-800">
-              {ageGroup === "pediatric"
-                ? "소아 월령·체중·탈수·호흡곤란·고열 기준으로 더 세심하게 안내해요"
-                : "아이 증상이면 👶 영유아·어린이를 선택해 주세요"}
+              {ageGroup === "pediatric" ? "소아 기준으로 안내해요" : "아이 증상이면 👶 선택"}
             </span>
           </div>
 
@@ -641,7 +649,7 @@ export default function MediMapApp({
                     병명으로 찾기
                   </label>
                   <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    아이부터 어른까지, 증상이나 병명을 입력해 주세요
+                    증상이나 병명을 입력하세요
                   </p>
                 </div>
               </div>
@@ -687,7 +695,7 @@ export default function MediMapApp({
                     사진으로 찾기
                   </p>
                   <p className="mt-0.5 text-sm leading-relaxed text-ink-800 sm:text-base">
-                    아이부터 어른까지, 다친 부위·발진·외상 사진을 올려 주세요
+                    다친 부위·발진·외상 사진
                   </p>
                 </div>
               </div>
@@ -729,8 +737,7 @@ export default function MediMapApp({
                   className="mt-0.5 h-5 w-5 shrink-0 accent-mint-600"
                 />
                 <span>
-                  AI 진단이 아닌 참고용이며, 사진이 분석을 위해 Google Gemini(미국)로 일시
-                  전송됨과 보호자 확인(만 14세 미만)에 동의합니다.
+                  AI 진단 아님 · 사진 Google Gemini(미국) 일시 전송 · 만 14세 미만 보호자 동의
                 </span>
               </label>
 
@@ -772,8 +779,7 @@ export default function MediMapApp({
               <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-red-50 px-3 py-2.5 text-[13px] font-bold leading-relaxed text-red-900 ring-1 ring-red-200">
                 <span aria-hidden="true" className="shrink-0">⚠️</span>
                 <span>
-                  심한 출혈·호흡곤란·넓은 화상 등 응급 상황이나 얼굴·생식기 부위는 촬영하지
-                  말고 바로 119·병원으로 가세요.
+                  출혈·호흡곤란·화상 등 응급 상황, 얼굴·생식기 부위는 촬영 금지 · 바로 119·병원
                 </span>
               </p>
 
@@ -781,9 +787,7 @@ export default function MediMapApp({
               <p className="mt-3 flex items-start gap-1.5 text-[13px] leading-relaxed text-ink-800">
                 <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-mint-600" />
                 <span>
-                  올리신 사진은 AI 분석을 위해 Google Gemini로 일시 전송되며 서버에 저장하지
-                  않습니다. 얼굴·이름표 등 개인정보가 보이지 않게 가려 주세요. 만 14세 미만
-                  아동 사진은 보호자 확인 후, 얼굴·이름표가 보이지 않게 올려 주세요.
+                  사진은 분석 후 서버에 저장하지 않아요 · 얼굴·이름표는 가려 주세요
                 </span>
               </p>
             </div>
@@ -794,25 +798,37 @@ export default function MediMapApp({
               <SparklesIcon className="h-4 w-4 text-mint-600" />
               {seasonalQueries.label}
             </span>
-            {seasonalQueries.queries.map((query) => (
+            {visibleSeasonalQueries.map((query) => (
               <button
                 key={query}
                 type="button"
                 onClick={() => handleChip(query)}
                 disabled={loading}
-                className="rounded-full border border-mint-300 bg-white px-3.5 py-2 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 hover:text-ink-900 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+                className="rounded-full border border-mint-300 bg-white px-3 py-1.5 text-sm font-bold text-ink-800 shadow-sm transition hover:border-mint-500 hover:bg-mint-50 hover:text-ink-900 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
               >
                 {query}
               </button>
             ))}
+            {hasMoreSeasonal ? (
+              <button
+                type="button"
+                onClick={() => setShowAllSeasonal((prev) => !prev)}
+                aria-expanded={showAllSeasonal}
+                className="rounded-full border border-dashed border-mint-400 px-3 py-1.5 text-sm font-bold text-ink-800 transition hover:bg-mint-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+              >
+                {showAllSeasonal
+                  ? "접기"
+                  : `+${seasonalQueries.queries.length - CORE_CHIP_COUNT} 더보기`}
+              </button>
+            ) : null}
           </div>
 
           {/* 증상 빠른 진입 버튼 — 병명을 몰라도 1탭으로 연령대에 맞춰 검색 */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-sm font-bold text-ink-800">
               🩺 증상으로 바로 찾기
             </span>
-            {SYMPTOM_SHORTCUTS.map((symptom) => {
+            {visibleSymptoms.map((symptom) => {
               const query =
                 ageGroup === "pediatric" ? symptom.pediatricQuery : symptom.generalQuery;
               return (
@@ -822,12 +838,22 @@ export default function MediMapApp({
                   onClick={() => handleChip(query)}
                   disabled={loading}
                   aria-label={`${symptom.label} — ${query} 검색`}
-                  className="rounded-full border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-bold text-ink-900 shadow-sm transition hover:border-amber-400 hover:bg-amber-100 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                  className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-bold text-ink-900 shadow-sm transition hover:border-amber-400 hover:bg-amber-100 active:scale-95 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 >
                   {symptom.label}
                 </button>
               );
             })}
+            {hasMoreSymptoms ? (
+              <button
+                type="button"
+                onClick={() => setShowAllSymptoms((prev) => !prev)}
+                aria-expanded={showAllSymptoms}
+                className="rounded-full border border-dashed border-amber-400 px-3 py-1.5 text-sm font-bold text-ink-800 transition hover:bg-amber-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                {showAllSymptoms ? "접기" : `+${SYMPTOM_SHORTCUTS.length - CORE_CHIP_COUNT} 더보기`}
+              </button>
+            ) : null}
           </div>
         </section>
 
