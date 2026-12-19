@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
-import type { MediMapResult } from "@/lib/types";
+import { buildGoogleSearchUrl, buildNaverSearchUrl } from "@/lib/links";
+import {
+  TOP_DOCTORS_DISCLAIMER,
+  type MediMapResult,
+  type WordPart,
+} from "@/lib/types";
 import CopyButton from "./CopyButton";
+import HospitalFinder from "./HospitalFinder";
 import SpeakButton from "./SpeakButton";
 import {
   ArrowRightIcon,
@@ -8,8 +14,10 @@ import {
   CheckIcon,
   ExternalIcon,
   GlobeIcon,
+  HospitalIcon,
   ImageIcon,
   ListChecksIcon,
+  LocationIcon,
   MessageIcon,
   ShieldIcon,
   SparklesIcon,
@@ -21,6 +29,9 @@ const HERO_BUTTON =
 
 const STEP_BADGE =
   "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white";
+
+const SMALL_LINK =
+  "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2";
 
 function SectionHeading({
   icon,
@@ -46,6 +57,26 @@ function SectionHeading({
       </div>
     </div>
   );
+}
+
+/** 이미지 영문 제목에서 용어 해설(wordBreakdown)과 연결되는 단어를 찾아 한국어 안내로 만든다. */
+function buildImageKoreanHint(title: string, wordBreakdown: WordPart[]): string {
+  const lowerTitle = title.toLowerCase();
+  const hits: string[] = [];
+
+  for (const part of wordBreakdown) {
+    const term = part.term.trim();
+    if (term.length < 2) continue;
+    const cleaned = term.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (cleaned.length < 2) continue;
+    if (!lowerTitle.includes(cleaned)) continue;
+    if (!part.meaning) continue;
+    const label = `${term} = ${part.meaning}`;
+    if (!hits.includes(label)) hits.push(label);
+    if (hits.length >= 4) break;
+  }
+
+  return hits.join(" · ");
 }
 
 export default function ResultView({ result }: { result: MediMapResult }) {
@@ -131,13 +162,92 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </div>
       </section>
 
-      {/* ── 2. 이미지 · 의학 다이어그램 검색 ──────────────────────── */}
+      {/* ── 2. 진료받을 곳 (추천 진료과 + 내 주변 병원 찾기) ─────────── */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <SectionHeading
+          icon={<LocationIcon className="h-5 w-5" />}
+          title="진료받을 곳"
+          desc="이 병명은 아래 진료과에서 진료받는 것이 일반적이에요. 내 주변 병원을 바로 찾아볼 수 있어요."
+        />
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-slate-500">추천 진료과</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-sm">
+            <HospitalIcon className="h-4 w-4" />
+            {result.recommendedDepartment}
+          </span>
+        </div>
+
+        <HospitalFinder
+          department={result.recommendedDepartment}
+          koreanName={result.koreanName}
+          links={result.departmentLinks}
+        />
+      </section>
+
+      {/* ── 3. 이미지 · 의학 다이어그램 ──────────────────────────── */}
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <SectionHeading
           icon={<ImageIcon className="h-5 w-5" />}
-          title="이미지 · 의학 다이어그램 찾기"
-          desc="이미지를 직접 퍼오지 않고 안전한 외부 검색으로 연결해요. 저작권·핫링크 문제 없이 자료를 찾아볼 수 있어요."
+          title="이미지 · 의학 다이어그램"
+          desc="위키미디어 공용의 무료 라이선스 참고 이미지를 바로 보고, Google 이미지 검색과 Wikimedia Commons 전체 검색으로 더 찾아볼 수 있어요."
         />
+
+        {result.images.length > 0 ? (
+          <div className="mt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+              <h3 className="text-sm font-extrabold text-slate-800">
+                Wikimedia Commons 참고 이미지
+              </h3>
+              <span className="text-[11px] text-slate-400">
+                무료 라이선스 · 출처와 라이선스를 확인하세요
+              </span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-3">
+              {result.images.map((image) => {
+                const hint = buildImageKoreanHint(image.title, result.wordBreakdown);
+                const href = image.descriptionUrl || image.thumbnailUrl;
+                return (
+                  <a
+                    key={image.thumbnailUrl}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 transition hover:border-teal-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                  >
+                    <span className="flex h-32 items-center justify-center overflow-hidden bg-white sm:h-36">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={image.thumbnailUrl}
+                        alt={`${result.koreanName} 관련 참고 이미지: ${image.title}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-contain"
+                      />
+                    </span>
+                    <span className="flex flex-1 flex-col gap-1 p-3">
+                      <span className="line-clamp-2 break-words text-xs font-bold leading-snug text-slate-800 group-hover:text-teal-800">
+                        {image.title}
+                      </span>
+                      <span className="text-[11px] leading-relaxed text-slate-500">
+                        {hint ? `용어 풀이 · ${hint}` : `'${result.koreanName}' 관련 참고 이미지`}
+                      </span>
+                      <span className="mt-auto flex items-center gap-1 pt-1 text-[11px] font-semibold text-teal-700">
+                        원본 · 출처 보기
+                        <ExternalIcon className="h-3 w-3" />
+                        {image.license ? (
+                          <span className="ml-auto font-normal text-slate-400">
+                            {image.license}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <a
@@ -189,11 +299,11 @@ export default function ResultView({ result }: { result: MediMapResult }) {
 
         <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
           <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          이미지의 저작권은 원작자에게 있어요. 사용할 때는 검색 결과에서 출처와 라이선스를 꼭 확인하세요.
+          이미지의 저작권은 원작자에게 있어요. 사용할 때는 이미지의 출처와 라이선스를 꼭 확인하세요.
         </p>
       </section>
 
-      {/* ── 3. 쉬운 한국어 3단 해설 ──────────────────────────────── */}
+      {/* ── 4. 쉬운 한국어 3단 해설 ──────────────────────────────── */}
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <SectionHeading
           icon={<BookOpenIcon className="h-5 w-5" />}
@@ -329,7 +439,90 @@ export default function ResultView({ result }: { result: MediMapResult }) {
         </div>
       </section>
 
-      {/* ── 4. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
+      {/* ── 5. 참고용 국내 주요 의료진 Top 5 ─────────────────────── */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <SectionHeading
+          icon={<HospitalIcon className="h-5 w-5" />}
+          title="참고용 국내 주요 의료진 Top 5"
+          desc="이 분야 진료를 활발히 하는 국내 대학병원·대형병원 의료진을 참고용으로 정리했어요."
+        />
+
+        {result.topDoctors.length > 0 ? (
+          <ol className="mt-4 space-y-3">
+            {result.topDoctors.map((doctor, index) => {
+              const searchQuery = `${doctor.hospital} ${doctor.name}`.trim();
+              return (
+                <li
+                  key={`${doctor.name}-${doctor.hospital}-${index}`}
+                  className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teal-600 text-xs font-extrabold text-white">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <h3 className="text-base font-extrabold text-slate-900">{doctor.name}</h3>
+                        <span className="text-xs font-bold text-teal-700">{doctor.hospital}</span>
+                        {doctor.department ? (
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200">
+                            {doctor.department}
+                          </span>
+                        ) : null}
+                      </div>
+                      {doctor.specialty ? (
+                        <p className="mt-1 text-[13px] leading-relaxed text-slate-700">
+                          <span className="font-bold text-slate-500">전문분야 · </span>
+                          {doctor.specialty}
+                        </p>
+                      ) : null}
+                      {doctor.reason ? (
+                        <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                          {doctor.reason}
+                        </p>
+                      ) : null}
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        <a
+                          href={buildNaverSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 네이버 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <GlobeIcon className="h-3.5 w-3.5 text-emerald-600" />
+                          네이버에서 검색
+                        </a>
+                        <a
+                          href={buildGoogleSearchUrl(searchQuery)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${doctor.hospital} ${doctor.name} 구글 검색`}
+                          className={SMALL_LINK}
+                        >
+                          <ExternalIcon className="h-3.5 w-3.5 text-slate-400" />
+                          구글에서 검색
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-500">
+            이 병명에 대한 참고 의료진 정보가 없어요. 위 &lsquo;진료받을 곳&rsquo;에서 추천 진료과(
+            {result.recommendedDepartment}) 병원을 찾아보세요.
+          </p>
+        )}
+
+        <p className="mt-3 flex items-start gap-1.5 rounded-2xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900 ring-1 ring-amber-200">
+          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+          {TOP_DOCTORS_DISCLAIMER}
+        </p>
+      </section>
+
+      {/* ── 6. 믿을 수 있는 영문 의료 사이트 ─────────────────────── */}
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <SectionHeading
           icon={<ShieldIcon className="h-5 w-5" />}

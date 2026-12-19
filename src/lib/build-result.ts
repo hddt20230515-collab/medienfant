@@ -1,5 +1,6 @@
-import { buildSearchLinks, toGoogleTranslateUrl } from "./links";
+import { buildDepartmentLinks, buildSearchLinks, toGoogleTranslateUrl } from "./links";
 import { SOURCE_DEFS, SOURCE_DEF_BY_ID, isAllowedSourceUrl, isSourceId } from "./sources";
+import { isAllowedWikimediaUrl } from "./wikimedia";
 import {
   DISCLAIMER_TEXT,
   type MediMapResult,
@@ -7,6 +8,8 @@ import {
   type ModelSourceTip,
   type SourceCard,
   type SourceId,
+  type TopDoctor,
+  type WikiImage,
 } from "./types";
 
 function clampText(value: unknown, max = 600): string {
@@ -24,6 +27,51 @@ function clampList(value: unknown, maxItems: number, maxLength = 400): string[] 
     if (out.includes(text)) continue;
     out.push(text);
     if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+/** 참고용 국내 주요 의료진 최대 5명을 정리한다. */
+export function buildTopDoctors(value: unknown): TopDoctor[] {
+  if (!Array.isArray(value)) return [];
+  const out: TopDoctor[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const doctor: TopDoctor = {
+      name: clampText(rec.name, 60),
+      hospital: clampText(rec.hospital, 100),
+      department: clampText(rec.department, 60),
+      specialty: clampText(rec.specialty, 200),
+      reason: clampText(rec.reason, 400),
+    };
+    if (!doctor.name || !doctor.hospital) continue;
+    out.push(doctor);
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+/** Wikimedia Commons 이미지 최대 4장을 정리한다(허용 도메인만 유지). */
+export function buildWikiImages(value: unknown): WikiImage[] {
+  if (!Array.isArray(value)) return [];
+  const out: WikiImage[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const thumbnailUrl = typeof rec.thumbnailUrl === "string" ? rec.thumbnailUrl : "";
+    const descriptionUrl = typeof rec.descriptionUrl === "string" ? rec.descriptionUrl : "";
+    const title = clampText(rec.title, 120);
+    if (!title || !isAllowedWikimediaUrl(thumbnailUrl)) continue;
+    out.push({
+      title,
+      thumbnailUrl,
+      descriptionUrl: isAllowedWikimediaUrl(descriptionUrl) ? descriptionUrl : "",
+      license: clampText(rec.license, 60),
+      width: typeof rec.width === "number" && Number.isFinite(rec.width) ? rec.width : 0,
+      height: typeof rec.height === "number" && Number.isFinite(rec.height) ? rec.height : 0,
+    });
+    if (out.length >= 4) break;
   }
   return out;
 }
@@ -70,6 +118,8 @@ export interface BuildResultMeta {
   cached: boolean;
   model?: string;
   generatedAt?: string;
+  /** Wikimedia Commons 참고 이미지 (검색 실패 시 생략) */
+  images?: WikiImage[];
 }
 
 /**
@@ -92,6 +142,12 @@ export function buildResult(
     .filter((part) => part.term || part.meaning)
     .slice(0, 8);
 
+  const topDoctors = buildTopDoctors(model.topDoctors);
+  const recommendedDepartment =
+    clampText(model.recommendedDepartment, 40) ||
+    topDoctors[0]?.department ||
+    "가정의학과";
+
   return {
     query: clampText(query, 80),
     koreanName: clampText(model.koreanName, 80) || clampText(query, 80),
@@ -110,6 +166,10 @@ export function buildResult(
     questions: clampList(model.questions, 8, 300),
     links: buildSearchLinks(englishTerm, abbreviation),
     sources: buildSourceCards(englishTerm, model.sourceTips),
+    recommendedDepartment,
+    departmentLinks: buildDepartmentLinks(recommendedDepartment),
+    topDoctors,
+    images: buildWikiImages(meta.images ?? []),
     disclaimer: DISCLAIMER_TEXT,
     meta: {
       origin: meta.origin,

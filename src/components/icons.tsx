@@ -172,6 +172,63 @@ export function ShieldIcon(props: IconProps) {
   );
 }
 
+export function CameraIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 8.5h2.6l1.4-2h8l1.4 2H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V10A1.5 1.5 0 0 1 4 8.5Z" />
+      <circle cx="12" cy="13.5" r="3.4" />
+    </IconBase>
+  );
+}
+
+export function PhotoIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="m21 15-4.5-4.5L6 20" />
+      <path d="M14 19.5 17.5 16" />
+    </IconBase>
+  );
+}
+
+export function LocationIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0c0 5.6 6.5 11 6.5 11Z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </IconBase>
+  );
+}
+
+export function PhoneIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M6.5 3.5h3l1.4 3.6-2 1.5a11.5 11.5 0 0 0 6.5 6.5l1.5-2 3.6 1.4v3a1.7 1.7 0 0 1-1.9 1.7C10.4 18.6 5.4 13.6 4.8 5.4A1.7 1.7 0 0 1 6.5 3.5Z" />
+    </IconBase>
+  );
+}
+
+export function HospitalIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 20.5V8.5l8-4.5 8 4.5v12" />
+      <path d="M2.5 20.5h19" />
+      <path d="M10 11h4" />
+      <path d="M12 9v4" />
+      <path d="M9.5 20.5v-3.5h5v3.5" />
+    </IconBase>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="m9 5.5 6.5 6.5L9 18.5" />
+    </IconBase>
+  );
+}
+
 export function LogoIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" {...props}>

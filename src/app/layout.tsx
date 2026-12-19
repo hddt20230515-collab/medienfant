@@ -3,21 +3,22 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "메디맵 MediMap · 병명을 영문 의학용어와 쉬운 해설로",
-    template: "%s | 메디맵 MediMap",
+    default: "메디앙팡 MediEnfant · 병명을 영문 의학용어와 쉬운 해설로",
+    template: "%s | 메디앙팡 MediEnfant",
   },
   description:
-    "한국어 병명을 입력하면 표준 영문 의학용어·약어, 발음, 쉬운 3단 해설, 이미지·다이어그램 검색, 믿을 수 있는 영문 의료 사이트를 한 번에 보여 주는 참고용 건강 정보 도구입니다.",
+    "한국어 병명을 입력하면 표준 영문 의학용어·약어, 발음, 쉬운 3단 해설, 사진으로 찾는 병명 후보, 추천 진료과와 내 주변 병원, 참고용 국내 주요 의료진, Wikimedia 이미지, 믿을 수 있는 영문 의료 사이트를 한 번에 보여 주는 참고용 건강 정보 도구입니다.",
   keywords: [
-    "메디맵",
-    "MediMap",
+    "메디앙팡",
+    "MediEnfant",
     "의학용어",
     "영문 병명",
     "쉬운 의학 해설",
     "약어",
     "건강 정보",
+    "내 주변 병원",
   ],
-  applicationName: "메디맵 MediMap",
+  applicationName: "메디앙팡 MediEnfant",
   robots: { index: true, follow: true },
 };
 

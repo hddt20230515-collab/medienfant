@@ -109,6 +109,47 @@ const EXAMPLE_MODEL_OUTPUT: ModelOutput = {
     },
   ],
   suggestedQueries: ["역류성 식도염", "이석증", "대상포진", "족저근막염", "메니에르병"],
+  recommendedDepartment: "이비인후과",
+  topDoctors: [
+    {
+      name: "문일준",
+      hospital: "삼성서울병원",
+      department: "이비인후과",
+      specialty: "인공와우이식, 돌발성 난청, 난청(청력소실), 이명, 보청기",
+      reason:
+        "돌발성 난청과 난청(청력소실)을 주요 진료분야로 두고 인공와우이식·보청기 치료와 연구를 함께 하고 있어요.",
+    },
+    {
+      name: "송재진",
+      hospital: "서울대학교병원",
+      department: "이비인후과",
+      specialty: "인공와우이식, 난청, 돌발성 난청, 노인성 난청, 이명",
+      reason:
+        "돌발성 난청과 감각신경성 난청, 인공와우이식 분야를 진료해요.",
+    },
+    {
+      name: "강우석",
+      hospital: "서울아산병원",
+      department: "이비인후과",
+      specialty: "인공와우이식, 돌발성 난청, 난청 및 청력소실, 보청기",
+      reason:
+        "돌발성 난청과 난청·청력소실, 인공와우이식을 전문분야로 진료해요.",
+    },
+    {
+      name: "구자원",
+      hospital: "분당서울대학교병원",
+      department: "이비인후과",
+      specialty: "난청, 와우이식, 청신경종양",
+      reason: "난청과 와우이식, 청신경종양 분야를 진료해요.",
+    },
+    {
+      name: "김성헌",
+      hospital: "연세대학교 세브란스병원",
+      department: "이비인후과",
+      specialty: "난청, 메니에르병, 어지럼증, 중이염",
+      reason: "난청과 메니에르병, 어지럼증 등 귀 질환을 진료해요.",
+    },
+  ],
 };
 
 export const EXAMPLE_RESULT: MediMapResult = buildResult(

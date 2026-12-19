@@ -1,17 +1,38 @@
-# 메디맵 MediMap
+# 메디앙팡 MediEnfant
 
-한국어 병명(예: 돌발성 난청, 역류성 식도염, 대상포진)을 입력하면 **표준 영문 의학용어·약어**, **한국어 발음**, **쉬운 3단 해설**, **이미지·다이어그램 검색 링크**, **믿을 수 있는 영문 의료 사이트 카드**를 한 화면에 정리해 주는 참고용 건강 정보 웹앱입니다.
+한국어 병명(예: 돌발성 난청, 역류성 식도염, 대상포진)을 입력하면 **표준 영문 의학용어·약어**, **한국어 발음**, **쉬운 3단 해설**, **추천 진료과와 내 주변 병원**, **참고용 국내 주요 의료진 Top 5**, **Wikimedia 참고 이미지**, **믿을 수 있는 영문 의료 사이트 카드**를 한 화면에 정리해 주는 참고용 건강 정보 웹앱입니다.
 
 - 프레임워크: **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4**
-- AI: **Google Gemini API** (`gemini-2.5-flash` 기본, REST `fetch` + 구조화 JSON 출력)
+- AI: **Google Gemini API** (`gemini-3.5-flash-lite` 기본, REST `fetch` + 구조화 JSON 출력, 사진 분석은 멀티모달 호출)
 - 첫 접속 시 빈 화면이 아니라 **'돌발성 난청 (SSNHL)' 예시 결과**가 바로 보입니다.
 - 검색하거나 추천 칩을 누르면 서버 라우트 `GET /api/search?q=...` 를 호출합니다.
 
-> ⚠️ 메디맵은 의학적 진단·치료를 대체하지 않습니다. 자세한 면책 문구는 화면 하단에 항상 표시됩니다.
+> ⚠️ 메디앙팡은 의학적 진단·치료를 대체하지 않습니다. 자세한 면책 문구는 화면 하단에 항상 표시됩니다.
 
 ---
 
-## 1. 빠른 시작 (로컬 실행)
+## 1단계 고도화 기능 (4가지)
+
+1. **사진으로 찾기 (외상·증상 사진 업로드 → 후보 리스트)**
+   - 검색창 아래 **사진 촬영**(`capture="environment"`) / **앨범 선택** 버튼으로 사진을 고릅니다.
+   - 클라이언트에서 긴 변 1024px 이하·JPEG(품질 0.82)로 줄여 base64 data URL 로 `POST /api/analyze-image` 에 보냅니다.
+   - 서버는 Gemini 멀티모달 호출로 한글 병명·영문 의학용어·특징 설명·예상 가능성·추천 진료과를 담은 후보 3~5개를 돌려줍니다.
+   - 후보 카드를 누르면 해당 한글 병명으로 `/api/search` 를 호출해 전체 해설·이미지·병원·의료진 결과로 이어집니다.
+   - 하단에 "AI 사진 분석은 참고용이며 응급/외상은 반드시 전문의 진료를 받으세요" 안내가 항상 표시됩니다.
+2. **화면 내 실제 이미지 미리보기 (Wikimedia Commons API)**
+   - `/api/search` 가 영문 의학용어 기반으로 `commons.wikimedia.org/w/api.php` 를 조회해 jpg/png/svg 썸네일(600px)을 최대 4장 가져와 결과에 `images` 로 포함합니다. (타임아웃 3.5초, 실패 시 빈 배열로 fallback)
+   - '이미지 · 의학 다이어그램' 섹션에서 썸네일 카드로 바로 보여 주고, 영문 제목은 용어 해설(`wordBreakdown`)과 연결한 한국어 풀이를 함께 표시합니다. 기존 Google 이미지 검색·Wikimedia Commons 전체 검색 버튼도 유지합니다.
+3. **추천 진료과 + 내 주변 병원 바로 찾기**
+   - Gemini 응답 스키마에 `recommendedDepartment` 를 추가하고 '진료받을 곳' 섹션에 추천 진료과 배지와 **카카오맵 / 네이버지도** 검색 링크를 제공합니다.
+   - **"📍 내 주변 {진료과} 찾기"** 버튼을 누르면 브라우저 위치 권한으로 좌표를 받아 `GET /api/hospitals` (카카오 로컬 키워드 검색 API, 반경 5km·거리순 10곳)를 호출해 병원명·거리·주소·전화 걸기·카카오맵 위치 보기 링크를 앱 화면 안에 바로 보여 줍니다.
+   - `KAKAO_REST_API_KEY` 가 없거나 위치 권한이 거부되어도 카카오맵·네이버지도 바로가기 링크가 폴백으로 동작합니다.
+4. **참고용 국내 주요 의료진 Top 5**
+   - Gemini 응답 스키마에 `topDoctors`(최대 5명: `name`, `hospital`, `department`, `specialty`, `reason`)를 추가해 '참고용 국내 주요 의료진 Top 5' 카드로 표시합니다.
+   - "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요" 면책 안내와 병원명+의료진 네이버/구글 검색 바로가기 버튼을 제공합니다.
+
+---
+
+## 2. 빠른 시작 (로컬 실행)
 
 ### 요구 사항
 
@@ -28,6 +49,7 @@ npm install
 cp .env.example .env.local
 # .env.local 파일을 열어 GEMINI_API_KEY 값을 채워 주세요.
 #   GEMINI_API_KEY=AIza...   ← https://aistudio.google.com/apikey 에서 무료 발급
+# 내 주변 병원 검색도 쓰려면 KAKAO_REST_API_KEY 도 채워 주세요(선택).
 
 npm run dev
 ```
@@ -47,13 +69,14 @@ npm run dev
 
 | 이름 | 필수 | 기본값 | 설명 |
 | --- | --- | --- | --- |
-| `GEMINI_API_KEY` | ✅ | – | Google AI Studio에서 발급한 Gemini API 키. 없으면 `/api/search` 가 `MISSING_API_KEY` 오류(HTTP 503)와 함께 안내 메시지를 반환하고, 화면에는 설정 방법 카드가 표시됩니다. |
-| `GEMINI_MODEL` | – | `gemini-2.5-flash` | 사용할 Gemini 모델 이름. |
+| `GEMINI_API_KEY` | ✅ | – | Google AI Studio에서 발급한 Gemini API 키. 없으면 `/api/search`·`/api/analyze-image` 가 `MISSING_API_KEY` 오류(HTTP 503)와 함께 안내 메시지를 반환하고, 화면에는 설정 방법 카드가 표시됩니다. |
+| `GEMINI_MODEL` | – | `gemini-3.5-flash-lite` | 사용할 Gemini 모델 이름(병명 검색·사진 분석 공용). |
 | `GEMINI_API_BASE_URL` | – | `https://generativelanguage.googleapis.com/v1beta/models` | (고급) 사내 프록시 등 다른 Gemini REST 주소를 쓸 때만 지정합니다. |
+| `KAKAO_REST_API_KEY` | – | – | (선택) 카카오 로컬 API REST 키. 내 주변 병원 검색(`GET /api/hospitals`)에만 사용합니다. 없으면 `MISSING_KAKAO_KEY`(HTTP 503)를 반환하고, 지도 검색 바로가기 링크는 그대로 동작합니다. |
 
 ---
 
-## 2. Vercel 배포 방법
+## 3. Vercel 배포 방법
 
 ### 방법 A. 웹 대시보드 (권장)
 
@@ -63,7 +86,8 @@ npm run dev
    (저장소 루트가 곧 이 폴더라면 그대로 두면 됩니다. Framework Preset 은 자동으로 **Next.js** 로 잡힙니다.)
 4. **Environment Variables** 에 아래를 추가합니다.
    - Key: `GEMINI_API_KEY` / Value: 발급받은 키 (Production·Preview·Development 모두 체크)
-   - (선택) `GEMINI_MODEL` = `gemini-2.5-flash`
+   - (선택) `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - (선택) `KAKAO_REST_API_KEY` = 카카오 developers REST API 키 (내 주변 병원 검색)
 5. **Deploy** 를 누르면 빌드(`npm run build`) 후 바로 배포됩니다.
    나중에 환경변수를 바꿨다면 **Deployments → … → Redeploy** 로 다시 배포해야 반영됩니다.
 
@@ -74,18 +98,20 @@ npm i -g vercel
 cd medimap-web
 vercel            # 미리보기 배포 (처음에 프로젝트 연결 안내)
 vercel env add GEMINI_API_KEY   # 키 입력 후 Production/Preview/Development 선택
+vercel env add KAKAO_REST_API_KEY   # (선택) 내 주변 병원 검색용
 vercel --prod     # 프로덕션 배포
 ```
 
 ### 배포 시 참고
 
-- API 라우트는 `runtime = "nodejs"`, `maxDuration = 30` 으로 설정되어 있어 Gemini 응답을 최대 30초까지 기다립니다.
+- API 라우트는 `runtime = "nodejs"` 로 설정되어 있고, `/api/search`·`/api/analyze-image` 는 `maxDuration = 30`, `/api/hospitals` 는 `maxDuration = 15` 입니다.
 - 검색 결과 캐시는 **서버 인메모리(Map)** 라서 서버리스 인스턴스가 살아 있는 동안만 유지되는 best-effort 캐시입니다.
-- Gemini 호출은 서버에서만 일어나므로 `GEMINI_API_KEY` 가 브라우저에 노출되지 않습니다. (`.env*.local` 은 `.gitignore` 처리되어 있습니다.)
+- Gemini·카카오 호출은 서버에서만 일어나므로 API 키가 브라우저에 노출되지 않습니다. (`.env*.local` 은 `.gitignore` 처리되어 있습니다.)
+- Wikimedia Commons 썸네일을 일반 `<img>` 로 보여 주기 위해 `next.config.ts` 에 `images: { unoptimized: true }` 를 설정합니다.
 
 ---
 
-## 3. API 레퍼런스
+## 4. API 레퍼런스
 
 ### `GET /api/search?q=돌발성%20난청`
 
@@ -128,19 +154,118 @@ vercel --prod     # 프로덕션 배포
         "searchUrl": "..."
       }
     ],
+    "recommendedDepartment": "이비인후과",
+    "departmentLinks": {
+      "kakaoMap": "https://map.kakao.com/link/search/%EC%9D%B4%EB%B9%84%EC%9D%B8%ED%9B%84%EA%B3%BC",
+      "naverMap": "https://m.map.naver.com/search2/searchMore.naver?query=%EC%9D%B4%EB%B9%84%EC%9D%B8%ED%9B%84%EA%B3%BC"
+    },
+    "topDoctors": [
+      {
+        "name": "문일준",
+        "hospital": "삼성서울병원",
+        "department": "이비인후과",
+        "specialty": "인공와우이식, 돌발성 난청, 난청(청력소실), 이명, 보청기",
+        "reason": "돌발성 난청과 난청(청력소실)을 주요 진료분야로 ..."
+      }
+    ],
+    "images": [
+      {
+        "title": "HearingLoss",
+        "thumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/...",
+        "descriptionUrl": "https://commons.wikimedia.org/wiki/File:HearingLoss.svg",
+        "license": "CC BY-SA 3.0",
+        "width": 960,
+        "height": 720
+      }
+    ],
     "disclaimer": "...",
-    "meta": { "origin": "gemini", "cached": false, "model": "gemini-2.5-flash", "generatedAt": "..." }
+    "meta": { "origin": "gemini", "cached": false, "model": "gemini-3.5-flash-lite", "generatedAt": "..." }
   }
 }
 ```
 
 응답 헤더 `X-Cache: HIT | MISS` 로 캐시 적중 여부를 확인할 수 있습니다.
 
-#### 오류 응답
+### `POST /api/analyze-image` — body: `{ "image": "data:image/jpeg;base64,..." }`
+
+사진(base64 data URL, `imageBase64` + `mimeType` 도 허용)을 Gemini 멀티모달로 분석해 후보 3~5개를 돌려줍니다. 요청은 `data:image/(jpeg|png|webp|gif);base64,...` 형식이어야 하며 약 4.5MB(base64 기준 600만 자)까지 받습니다.
+
+#### 성공 응답 (200)
+
+```json
+{
+  "ok": true,
+  "analysis": {
+    "observation": "사진에서 보이는 객관적 소견 요약",
+    "candidates": [
+      {
+        "koreanName": "접촉성 피부염",
+        "englishTerm": "Contact Dermatitis",
+        "description": "붉은 발진과 ...",
+        "likelihood": "가능성 높음 — ...",
+        "recommendedDepartment": "피부과"
+      }
+    ],
+    "disclaimer": "AI 사진 분석은 참고용이며 응급/외상은 반드시 전문의 진료를 받으세요."
+  }
+}
+```
+
+| HTTP | `code` | 의미 |
+| --- | --- | --- |
+| 400 | `INVALID_INPUT` | 사진 데이터 형식 오류, 용량 초과, JSON 오류 |
+| 422 | `NOT_RECOGNIZED` | 의학 사진으로 인식되지 않았거나 후보가 없음 |
+| 422 | `BLOCKED` | 안전 정책상 차단됨 |
+| 429 | `RATE_LIMITED` | Gemini 요청 한도 초과 |
+| 500 | `INVALID_API_KEY` | 잘못된 Gemini 키 |
+| 502 | `UPSTREAM_ERROR` / `BAD_RESPONSE` | Gemini 호출 실패 또는 응답 형식 오류 |
+| 503 | `MISSING_API_KEY` | `GEMINI_API_KEY` 미설정 |
+| 504 | `TIMEOUT` | Gemini 응답 시간 초과 (25초) |
+
+### `GET /api/hospitals?lat=37.5665&lng=126.9780&department=이비인후과`
+
+카카오 로컬 키워드 검색 API(`https://dapi.kakao.com/v2/local/search/keyword.json`)를 서버에서 호출해 현재 위치 반경 5km 내 `department` 병원을 거리순 최대 10곳 돌려줍니다.
+
+#### 성공 응답 (200)
+
+```json
+{
+  "ok": true,
+  "department": "이비인후과",
+  "radius": 5000,
+  "totalCount": 42,
+  "hospitals": [
+    {
+      "id": "123456789",
+      "name": "OO이비인후과의원",
+      "address": "서울특별시 ...",
+      "distance": 320,
+      "phone": "02-123-4567",
+      "placeUrl": "https://place.map.kakao.com/123456789",
+      "lat": 37.5665,
+      "lng": 126.978,
+      "category": "의료,건강 > 병원 > 이비인후과"
+    }
+  ]
+}
+```
+
+| HTTP | `code` | 의미 |
+| --- | --- | --- |
+| 400 | `INVALID_INPUT` | `lat`/`lng`/`department` 누락 또는 형식 오류 |
+| 429 | `RATE_LIMITED` | 카카오 API 요청 한도 초과 |
+| 500 | `INVALID_KAKAO_KEY` | 카카오 REST API 키 거부(401/403) |
+| 502 | `UPSTREAM_ERROR` / `BAD_RESPONSE` | 카카오 호출 실패 또는 응답 형식 오류 |
+| 503 | `MISSING_KAKAO_KEY` | `KAKAO_REST_API_KEY` 미설정 |
+| 504 | `TIMEOUT` | 카카오 응답 시간 초과 (6초) |
+
+#### 오류 응답 예시
 
 ```json
 { "ok": false, "error": { "code": "MISSING_API_KEY", "message": "..." } }
 ```
+
+### `/api/search` 오류 코드
 
 | HTTP | `code` | 의미 |
 | --- | --- | --- |
@@ -159,17 +284,18 @@ vercel --prod     # 프로덕션 배포
 - 결과는 `정규화된 검색어(소문자)` 기준으로 **6시간 TTL / 최대 200개** 인메모리 LRU 캐시에 저장됩니다.
 - Gemini에는 `responseSchema` 로 JSON 구조를 강제하고, 서버에서 다시 한 번 방어적으로 정규화합니다.
 - AI가 제시한 추천 사이트 URL은 **해당 사이트 도메인(https)일 때만** 사용하고, 아니면 그 사이트의 검색 URL로 대체합니다.
-- 이미지·다이어그램은 직접 임베드/핫링크하지 않고 **Google 이미지 검색 / Wikimedia Commons 검색 링크**로만 연결합니다.
+- Wikimedia 이미지는 `*.wikimedia.org` 의 https URL만 허용하고 3.5초 타임아웃·실패 시 빈 배열로 fallback 합니다.
+- 사진 업로드 이미지는 브라우저에서 1024px·JPEG로 줄여 보내며, 서버에는 저장하지 않습니다.
 
 ---
 
-## 4. 폴더 구조
+## 5. 폴더 구조
 
 ```text
 medimap-web/
-├─ .env.example                 # GEMINI_API_KEY= 예시
+├─ .env.example                 # GEMINI_API_KEY / KAKAO_REST_API_KEY 예시
 ├─ .gitignore
-├─ next.config.ts
+├─ next.config.ts               # images.unoptimized 등
 ├─ package.json
 ├─ postcss.config.mjs           # Tailwind CSS v4
 ├─ tsconfig.json
@@ -181,10 +307,14 @@ medimap-web/
    │  ├─ globals.css            # Tailwind 진입점 + 테마
    │  ├─ icon.svg               # 파비콘
    │  └─ api/
-   │     └─ search/route.ts     # GET/POST /api/search (Gemini + 캐시 + 검증)
+   │     ├─ search/route.ts         # GET/POST /api/search (Gemini + Wikimedia + 캐시)
+   │     ├─ analyze-image/route.ts  # POST /api/analyze-image (사진 분석)
+   │     └─ hospitals/route.ts      # GET /api/hospitals (카카오 로컬 내 주변 병원)
    ├─ components/
-   │  ├─ MediMapApp.tsx         # 검색 UI·상태 관리 (클라이언트)
-   │  ├─ ResultView.tsx         # 결과 4개 섹션 렌더링
+   │  ├─ MediMapApp.tsx         # 검색 UI·상태 관리·사진 업로드 (클라이언트)
+   │  ├─ ResultView.tsx         # 결과 섹션 렌더링
+   │  ├─ ImageAnalysisCard.tsx  # 사진 분석 후보 리스트 카드
+   │  ├─ HospitalFinder.tsx     # 내 주변 병원 찾기·지도 링크
    │  ├─ CopyButton.tsx         # 원클릭 복사 (클립보드 fallback 포함)
    │  ├─ SpeakButton.tsx        # 발음 듣기 (Web Speech API)
    │  ├─ Skeleton.tsx           # 로딩 스켈레톤
@@ -194,9 +324,11 @@ medimap-web/
       ├─ types.ts               # 공통 타입 · 면책 문구
       ├─ example-data.ts        # 기본 예시 (돌발성 난청 / SSNHL)
       ├─ sources.ts             # 신뢰 사이트 5곳 정의 · URL 도메인 검증
-      ├─ links.ts               # 이미지 검색 · 구글 번역(translate.goog) 링크 생성
+      ├─ links.ts               # 이미지 검색 · 지도 검색 · 구글 번역 링크 생성
+      ├─ wikimedia.ts           # Wikimedia Commons 이미지 검색 (짧은 타임아웃)
+      ├─ image-compress.ts      # 클라이언트 이미지 축소·JPEG 압축
       ├─ build-result.ts        # 모델 출력 → 화면용 결과 정규화
-      ├─ gemini.ts              # Gemini REST 호출 · 프롬프트 · 스키마 · 오류 매핑
+      ├─ gemini.ts              # Gemini REST 호출(병명·사진) · 프롬프트 · 스키마 · 오류 매핑
       ├─ cache.ts               # 인메모리 TTL/LRU 캐시
       └─ validate.ts            # 검색어 검증
 ```
@@ -215,6 +347,9 @@ medimap-web/
 
 ---
 
-## 5. 면책 안내
+## 6. 면책 안내
 
-메디맵은 건강 정보를 쉽게 이해하도록 돕는 참고용 도구이며, **의학적 진단·치료를 대체하지 않습니다.** AI가 생성한 정보는 부정확할 수 있으니 반드시 의사·약사 등 의료 전문가와 상담하세요. 응급 상황이 의심되면 즉시 119 또는 가까운 응급실을 이용하세요.
+메디앙팡은 건강 정보를 쉽게 이해하도록 돕는 참고용 도구이며, **의학적 진단·치료를 대체하지 않습니다.** AI가 생성한 정보는 부정확할 수 있으니 반드시 의사·약사 등 의료 전문가와 상담하세요. 응급 상황이 의심되면 즉시 119 또는 가까운 응급실을 이용하세요.
+
+- 사진 분석: "AI 사진 분석은 참고용이며 응급/외상은 반드시 전문의 진료를 받으세요."
+- 의료진 Top 5: "AI 학습 정보 기반 참고용이며 실제 진료 가능 여부와 예약은 각 병원 공식 홈페이지에서 확인해 주세요."

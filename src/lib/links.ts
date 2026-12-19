@@ -1,4 +1,4 @@
-import type { SearchLinks } from "./types";
+import type { DepartmentLinks, SearchLinks } from "./types";
 
 /** 구글 이미지 검색용 쿼리 */
 export function buildGoogleImagesQuery(englishTerm: string, abbreviation: string): string {
@@ -28,6 +28,25 @@ export function buildSearchLinks(englishTerm: string, abbreviation: string): Sea
     )}&title=Special:MediaSearch&type=image`,
     wikimediaCommonsQuery,
   };
+}
+
+/** 추천 진료과로 카카오맵·네이버지도 주변 검색 바로가기 링크를 만든다. */
+export function buildDepartmentLinks(department: string): DepartmentLinks {
+  const query = department.trim() || "병원";
+  return {
+    kakaoMap: `https://map.kakao.com/link/search/${encodeURIComponent(query)}`,
+    naverMap: `https://m.map.naver.com/search2/searchMore.naver?query=${encodeURIComponent(query)}`,
+  };
+}
+
+/** 네이버 통합 검색 링크 */
+export function buildNaverSearchUrl(query: string): string {
+  return `https://search.naver.com/search.naver?query=${encodeURIComponent(query.trim())}`;
+}
+
+/** 구글 검색 링크 */
+export function buildGoogleSearchUrl(query: string): string {
+  return `https://www.google.com/search?q=${encodeURIComponent(query.trim())}`;
 }
 
 /**

@@ -2,7 +2,7 @@
   "name": "medimap-web",
   "version": "0.1.0",
   "private": true,
-  "description": "한국어 병명을 표준 영문 의학용어·쉬운 해설·신뢰할 자료로 연결하는 메디맵(MediMap) 웹앱",
+  "description": "한국어 병명을 표준 영문 의학용어·쉬운 해설·신뢰할 자료·내 주변 병원으로 연결하는 메디앙팡(MediEnfant) 웹앱",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

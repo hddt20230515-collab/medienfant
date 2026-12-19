@@ -19,10 +19,11 @@ export default function Disclaimer({ text }: DisclaimerProps) {
           </div>
         </div>
         <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
-          메디맵 MediMap · 참고용 건강 정보 도구
+          메디앙팡 MediEnfant · 참고용 건강 정보 도구
           <br className="sm:hidden" />{" "}
           <span className="hidden sm:inline">· </span>
-          정보 출처: Google Gemini · MedlinePlus · NIH/NIDCD · Mayo Clinic · Cleveland Clinic · MSD Manuals
+          정보 출처: Google Gemini · Wikimedia Commons · 카카오맵 · MedlinePlus · NIH/NIDCD · Mayo
+          Clinic · Cleveland Clinic · MSD Manuals
         </p>
       </div>
     </footer>

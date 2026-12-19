@@ -1,13 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ApiError, MediMapResult, SearchApiResponse } from "@/lib/types";
+import { compressImageFile } from "@/lib/image-compress";
+import type {
+  AnalyzeImageApiResponse,
+  ApiError,
+  ImageAnalysisResult,
+  MediMapResult,
+  SearchApiResponse,
+} from "@/lib/types";
 import Disclaimer from "./Disclaimer";
+import ImageAnalysisCard, { type ImageAnalysisStatus } from "./ImageAnalysisCard";
 import ResultView from "./ResultView";
 import ResultSkeleton from "./Skeleton";
 import {
   AlertTriangleIcon,
+  CameraIcon,
   LogoIcon,
+  PhotoIcon,
   RefreshIcon,
   SearchIcon,
   SparklesIcon,
@@ -147,99 +157,192 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
   const [error, setError] = useState<ApiError | null>(null);
   const [pendingQuery, setPendingQuery] = useState("");
 
+  // 사진 분석 상태
+  const [imageStatus, setImageStatus] = useState<ImageAnalysisStatus | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageAnalysis, setImageAnalysis] = useState<ImageAnalysisResult | null>(null);
+  const [imageError, setImageError] = useState("");
+
   const abortRef = useRef<AbortController | null>(null);
+  const imageAbortRef = useRef<AbortController | null>(null);
   const requestSeq = useRef(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const albumInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      imageAbortRef.current?.abort();
     };
   }, []);
 
-  const search = useCallback(async (raw: string) => {
-    const query = normalizeInput(raw);
+  const resetImageAnalysis = useCallback(() => {
+    imageAbortRef.current?.abort();
+    imageAbortRef.current = null;
+    setImageStatus(null);
+    setImagePreview(null);
+    setImageAnalysis(null);
+    setImageError("");
+  }, []);
 
-    if (!query) {
-      abortRef.current?.abort();
-      requestSeq.current += 1;
-      setLoading(false);
-      setPendingQuery("");
-      setResult(null);
-      setError({ code: "INVALID_INPUT", message: "병명을 입력해 주세요. 예: 돌발성 난청" });
-      inputRef.current?.focus();
-      return;
-    }
+  const search = useCallback(
+    async (raw: string) => {
+      const query = normalizeInput(raw);
 
-    if ([...query].length > MAX_QUERY_LENGTH) {
-      abortRef.current?.abort();
-      requestSeq.current += 1;
-      setLoading(false);
-      setPendingQuery("");
-      setResult(null);
-      setError({
-        code: "INVALID_INPUT",
-        message: `검색어가 너무 길어요. 병명만 ${MAX_QUERY_LENGTH}자 이내로 입력해 주세요.`,
-      });
-      return;
-    }
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const seq = ++requestSeq.current;
-
-    setPendingQuery(query);
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-
-      let data: SearchApiResponse | null = null;
-      try {
-        data = (await response.json()) as SearchApiResponse;
-      } catch {
-        data = null;
+      if (!query) {
+        abortRef.current?.abort();
+        requestSeq.current += 1;
+        setLoading(false);
+        setPendingQuery("");
+        setResult(null);
+        setError({ code: "INVALID_INPUT", message: "병명을 입력해 주세요. 예: 돌발성 난청" });
+        inputRef.current?.focus();
+        return;
       }
 
-      if (seq !== requestSeq.current) return;
-
-      if (!data) {
+      if ([...query].length > MAX_QUERY_LENGTH) {
+        abortRef.current?.abort();
+        requestSeq.current += 1;
+        setLoading(false);
+        setPendingQuery("");
         setResult(null);
         setError({
-          code: "INTERNAL_ERROR",
-          message: "서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
+          code: "INVALID_INPUT",
+          message: `검색어가 너무 길어요. 병명만 ${MAX_QUERY_LENGTH}자 이내로 입력해 주세요.`,
         });
         return;
       }
 
-      if (!data.ok) {
+      // 새 병명 검색을 시작하면 이전 사진 분석 카드는 닫는다.
+      resetImageAnalysis();
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = ++requestSeq.current;
+
+      setPendingQuery(query);
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        let data: SearchApiResponse | null = null;
+        try {
+          data = (await response.json()) as SearchApiResponse;
+        } catch {
+          data = null;
+        }
+
+        if (seq !== requestSeq.current) return;
+
+        if (!data) {
+          setResult(null);
+          setError({
+            code: "INTERNAL_ERROR",
+            message: "서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
+          });
+          return;
+        }
+
+        if (!data.ok) {
+          setResult(null);
+          setError(data.error);
+          return;
+        }
+
+        setResult(data.result);
+      } catch {
+        if (controller.signal.aborted || seq !== requestSeq.current) return;
         setResult(null);
-        setError(data.error);
+        setError({
+          code: "UPSTREAM_ERROR",
+          message: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+        });
+      } finally {
+        if (seq === requestSeq.current) {
+          setLoading(false);
+          abortRef.current = null;
+        }
+      }
+    },
+    [resetImageAnalysis],
+  );
+
+  const handleImageFile = useCallback(async (file: File) => {
+    imageAbortRef.current?.abort();
+    const controller = new AbortController();
+    imageAbortRef.current = controller;
+
+    setImageStatus("analyzing");
+    setImageAnalysis(null);
+    setImageError("");
+    setImagePreview(null);
+
+    try {
+      const compressed = await compressImageFile(file);
+      if (controller.signal.aborted) return;
+      setImagePreview(compressed.dataUrl);
+
+      const response = await fetch("/api/analyze-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ image: compressed.dataUrl }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      let data: AnalyzeImageApiResponse | null = null;
+      try {
+        data = (await response.json()) as AnalyzeImageApiResponse;
+      } catch {
+        data = null;
+      }
+
+      if (controller.signal.aborted) return;
+
+      if (!data) {
+        setImageStatus("error");
+        setImageError("서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      if (!data.ok) {
+        setImageStatus("error");
+        setImageError(data.error.message);
         return;
       }
 
-      setResult(data.result);
-    } catch {
-      if (controller.signal.aborted || seq !== requestSeq.current) return;
-      setResult(null);
-      setError({
-        code: "UPSTREAM_ERROR",
-        message: "네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
-      });
+      setImageAnalysis(data.analysis);
+      setImageStatus("done");
+    } catch (caught) {
+      if (controller.signal.aborted) return;
+      if (caught instanceof Error && caught.name === "AbortError") return;
+      setImageStatus("error");
+      setImageError(
+        caught instanceof Error
+          ? caught.message
+          : "사진을 분석하지 못했어요. 다시 시도해 주세요.",
+      );
     } finally {
-      if (seq === requestSeq.current) {
-        setLoading(false);
-        abortRef.current = null;
+      if (imageAbortRef.current === controller) {
+        imageAbortRef.current = null;
       }
     }
   }, []);
+
+  function handleImageInputChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // 같은 파일을 다시 골라도 change 이벤트가 발생하도록 값을 비운다.
+    event.target.value = "";
+    if (file) void handleImageFile(file);
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -254,12 +357,20 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
   function handleShowExample() {
     abortRef.current?.abort();
     requestSeq.current += 1;
+    resetImageAnalysis();
     setLoading(false);
     setError(null);
     setPendingQuery("");
     setResult(initialResult);
     setInput("");
   }
+
+  function handleSelectCandidate(koreanName: string) {
+    setInput(koreanName);
+    void search(koreanName);
+  }
+
+  const imageAnalyzing = imageStatus === "analyzing";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -269,10 +380,10 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
           <LogoIcon className="h-10 w-10 shrink-0 rounded-xl shadow-sm" />
           <div className="min-w-0">
             <p className="text-base font-extrabold leading-tight tracking-tight text-slate-900">
-              메디맵 <span className="text-teal-600">MediMap</span>
+              메디앙팡 <span className="text-teal-600">MediEnfant</span>
             </p>
             <p className="truncate text-[11px] text-slate-500">
-              병명 하나로 영문 의학용어 · 쉬운 해설 · 믿을 자료
+              병명·사진으로 영문 의학용어 · 쉬운 해설 · 병원 찾기
             </p>
           </div>
           <span className="ml-auto hidden shrink-0 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700 ring-1 ring-teal-100 sm:inline">
@@ -289,7 +400,8 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
             <span className="text-teal-600">영문 의학용어와 쉬운 말</span>로
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-            예: 돌발성 난청, 역류성 식도염, 대상포진처럼 익숙한 병명을 입력해 보세요.
+            예: 돌발성 난청, 역류성 식도염, 대상포진처럼 익숙한 병명을 입력하거나, 증상 부위 사진을
+            올려 보세요.
           </p>
 
           <form onSubmit={handleSubmit} role="search" className="mt-4">
@@ -324,6 +436,57 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
             </div>
           </form>
 
+          {/* ── 사진으로 찾기 (외상·증상 사진 업로드) ─────────── */}
+          <div className="mt-3 rounded-2xl border border-dashed border-teal-300 bg-teal-50/40 p-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-teal-900">사진으로 찾기</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                  상처·피부 발진 등 증상 부위 사진을 올리면 가능한 병명 후보를 찾아드려요.
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handleImageInputChange}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                />
+                <input
+                  ref={albumInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageInputChange}
+                  aria-hidden="true"
+                  tabIndex={-1}
+                />
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={imageAnalyzing}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-teal-800 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:flex-none"
+                >
+                  <CameraIcon className="h-4 w-4" />
+                  사진 촬영
+                </button>
+                <button
+                  type="button"
+                  onClick={() => albumInputRef.current?.click()}
+                  disabled={imageAnalyzing}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-teal-800 shadow-sm ring-1 ring-teal-200 transition hover:bg-teal-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 sm:flex-none"
+                >
+                  <PhotoIcon className="h-4 w-4" />
+                  앨범 선택
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
               <SparklesIcon className="h-3.5 w-3.5 text-teal-500" />
@@ -345,6 +508,19 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
 
         {/* ── 결과 영역 ─────────────────────────────────────── */}
         <div className="mt-6">
+          {imageStatus ? (
+            <div className="mb-5">
+              <ImageAnalysisCard
+                previewUrl={imagePreview}
+                status={imageStatus}
+                analysis={imageAnalysis}
+                errorMessage={imageError}
+                onSelectCandidate={handleSelectCandidate}
+                onReset={resetImageAnalysis}
+              />
+            </div>
+          ) : null}
+
           {loading ? <ResultSkeleton query={pendingQuery} /> : null}
 
           {!loading && error ? (
