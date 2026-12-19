@@ -1,7 +1,7 @@
 /**
  * 카카오 웹 검색 API(다음 검색) 로 EBS 〈명의〉 출연진·대학병원 교수 성함과
  * 정확한 원인·치료 근거 같은 공개 웹 스니펫을 가져와 Gemini 프롬프트에 함께 넣는다.
- * - 쿼리 2개(`{query} EBS 명의 출연 교수 병원` size=6,
+ * - 쿼리 2개(`"{query}" EBS 명의 교수` size=6,
  *   `{query} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료` size=4)를
  *   병렬(`Promise.all`)로 조회해 중복을 제거하고 총 3,600자 이내로 합친다.
  *
@@ -26,7 +26,7 @@
 const DEFAULT_KAKAO_API_BASE = "https://dapi.kakao.com";
 const KAKAO_WEB_SEARCH_PATH = "/v2/search/web";
 const KAKAO_WEB_TIMEOUT_MS = 2_000;
-// 웹 근거 보강: 쿼리 A(EBS 명의 출연 교수·병원) size=6 + 쿼리 B(대형병원 원인·치료) size=4
+// 웹 근거 보강: 쿼리 A(따옴표로 묶은 질환명 + EBS 명의 교수) size=6 + 쿼리 B(대형병원 원인·치료) size=4
 const KAKAO_WEB_SIZE = 6;
 const KAKAO_WEB_SIZE_B = 4;
 const KAKAO_WEB_YOUTUBE_FALLBACK_SIZE = 10;
@@ -165,7 +165,7 @@ async function fetchKakaoWebDocuments(
 
 /**
  * 두 개의 카카오 웹 검색 쿼리를 병렬로 조회해 제목 + 요약 스니펫을 프롬프트용 텍스트로 정리한다.
- * - 쿼리 A: `{query} EBS 명의 출연 교수 병원` (size=6)
+ * - 쿼리 A: `"{query}" EBS 명의 교수` (size=6) — 질환명을 큰따옴표로 묶어 다른 질환의 EBS 방송 출연진 혼입을 줄인다.
  * - 쿼리 B: `{query} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료` (size=4)
  * 두 결과는 URL·제목 기준으로 중복을 제거하고 총 3,600자 이내로 합친다.
  * 키 미설정·실패·타임아웃이면 빈 문자열.
@@ -178,7 +178,7 @@ export async function fetchKakaoWebSnippets(query: string): Promise<string> {
   if (!cleanedQuery) return "";
 
   const searches: Array<{ searchQuery: string; size: number }> = [
-    { searchQuery: `${cleanedQuery} EBS 명의 출연 교수 병원`, size: KAKAO_WEB_SIZE },
+    { searchQuery: `"${cleanedQuery}" EBS 명의 교수`, size: KAKAO_WEB_SIZE },
     {
       searchQuery: `${cleanedQuery} 서울대학교병원 OR 삼성서울병원 OR 세브란스병원 원인 치료`,
       size: KAKAO_WEB_SIZE_B,

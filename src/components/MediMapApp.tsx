@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { compressImageFile } from "@/lib/image-compress";
+import { getSeasonalRecommendedQueries } from "@/lib/seasonal-queries";
 import type {
   AnalyzeImageApiResponse,
   ApiError,
@@ -25,8 +26,10 @@ import {
 interface MediMapAppProps {
   /** 첫 화면에 바로 보여 줄 예시 결과 (돌발성 난청) */
   initialResult: MediMapResult;
-  /** 추천 검색 칩 */
+  /** 추천 검색 칩 (계절별 유행·자주 찾는 병명) */
   popularQueries: string[];
+  /** 추천 검색 칩 라벨 (예: "겨울철 유행 · 자주 찾는 병명") */
+  recommendedLabel?: string;
 }
 
 const MAX_QUERY_LENGTH = 60;
@@ -149,8 +152,34 @@ function ErrorCard({
   );
 }
 
-export default function MediMapApp({ initialResult, popularQueries }: MediMapAppProps) {
+export default function MediMapApp({
+  initialResult,
+  popularQueries,
+  recommendedLabel,
+}: MediMapAppProps) {
   const [input, setInput] = useState("");
+  // 추천 병명 칩: 서버에서 내려준 계절 값으로 첫 렌더(하이드레이션 불일치 방지) 후,
+  // 클라이언트에서도 현재 서울 날짜 기준으로 한 번 더 확인해 계절이 바뀌었으면 갱신한다.
+  const [seasonalQueries, setSeasonalQueries] = useState<{
+    label: string;
+    queries: string[];
+  }>(() => ({
+    label: recommendedLabel ?? "추천 병명",
+    queries: [...popularQueries],
+  }));
+
+  useEffect(() => {
+    const current = getSeasonalRecommendedQueries();
+    setSeasonalQueries((prev) => {
+      const sameLabel = prev.label === current.label;
+      const sameQueries =
+        prev.queries.length === current.queries.length &&
+        prev.queries.every((query, index) => query === current.queries[index]);
+      return sameLabel && sameQueries
+        ? prev
+        : { label: current.label, queries: current.queries };
+    });
+  }, []);
   const [result, setResult] = useState<MediMapResult | null>(initialResult);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -537,9 +566,9 @@ export default function MediMapApp({ initialResult, popularQueries }: MediMapApp
           <div className="mt-4 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-sm font-bold text-ink-800">
               <SparklesIcon className="h-4 w-4 text-mint-600" />
-              추천 병명
+              {seasonalQueries.label}
             </span>
-            {popularQueries.map((query) => (
+            {seasonalQueries.queries.map((query) => (
               <button
                 key={query}
                 type="button"

@@ -36,6 +36,234 @@ function clampList(value: unknown, maxItems: number, maxLength = 400): string[] 
   return out;
 }
 
+/**
+ * 진료과명 표준화(정규화) 규칙.
+ * 모델·웹 검색이 "피부과학과", "소아과", "비뇨기과", "통증의학과"처럼
+ * 변형된 이름을 쓰거나 "서울대학교병원 피부과"처럼 병원명이 섞여도
+ * 대표 표준 진료과명으로 묶어 비교한다.
+ */
+interface DepartmentDefinition {
+  /** 표준 진료과명 */
+  name: string;
+  /** 이 진료과로 인정할 변형/포함 문자열 (공백 제거·소문자 비교) */
+  aliases: readonly string[];
+}
+
+const DEPARTMENT_DEFINITIONS: readonly DepartmentDefinition[] = [
+  { name: "피부과", aliases: ["피부과학과", "피부과", "피부"] },
+  { name: "가정의학과", aliases: ["가정의학과", "가정의학"] },
+  {
+    name: "마취통증의학과",
+    aliases: ["마취통증의학과", "마취통증의학", "통증의학과", "통증클리닉", "마취과", "마취"],
+  },
+  { name: "감염내과", aliases: ["감염내과", "감염병과", "감염질환과", "감염질환"] },
+  { name: "소아청소년과", aliases: ["소아청소년과", "소아청소년", "소아과학과", "소아과"] },
+  { name: "성형외과", aliases: ["성형외과", "재건성형외과", "성형외과학과"] },
+  { name: "이비인후과", aliases: ["이비인후과학과", "이비인후과", "이비인후"] },
+  {
+    name: "호흡기알레르기내과",
+    aliases: ["호흡기알레르기내과", "호흡기내과", "알레르기내과", "호흡기", "알레르기"],
+  },
+  { name: "소화기내과", aliases: ["소화기내과", "소화기병과", "소화기병", "소화기"] },
+  { name: "순환기내과", aliases: ["순환기내과", "심장내과", "심혈관내과", "순환기", "심장"] },
+  { name: "신장내과", aliases: ["신장내과", "신장병", "콩팥", "신장"] },
+  { name: "내분비내과", aliases: ["내분비내과", "내분비대사내과", "내분비"] },
+  { name: "혈액종양내과", aliases: ["혈액종양내과", "혈액내과", "종양내과", "혈액종양"] },
+  { name: "류마티스내과", aliases: ["류마티스내과", "류마티스알레르기내과", "류마티스"] },
+  { name: "신경과", aliases: ["신경과학과", "신경과"] },
+  { name: "신경외과", aliases: ["신경외과학과", "신경외과"] },
+  { name: "정신건강의학과", aliases: ["정신건강의학과", "정신의학과", "정신과"] },
+  { name: "정형외과", aliases: ["정형외과학과", "정형외과"] },
+  { name: "소아외과", aliases: ["소아외과"] },
+  { name: "외과", aliases: ["일반외과학과", "일반외과", "외과학과", "외과"] },
+  { name: "흉부외과", aliases: ["심장혈관흉부외과", "흉부외과학과", "흉부외과"] },
+  { name: "산부인과", aliases: ["산부인과학과", "산부인과", "부인과"] },
+  { name: "비뇨의학과", aliases: ["비뇨의학과", "비뇨기과", "비뇨의학"] },
+  { name: "안과", aliases: ["안과학과", "안과"] },
+  {
+    name: "치과",
+    aliases: [
+      "구강악안면외과",
+      "치과보존과",
+      "치과보철과",
+      "소아치과",
+      "치주과",
+      "구강내과",
+      "치의학과",
+      "치과",
+    ],
+  },
+  { name: "재활의학과", aliases: ["재활의학과", "재활의학"] },
+  { name: "응급의학과", aliases: ["응급의학과", "응급의학", "응급실"] },
+  { name: "영상의학과", aliases: ["영상의학과", "진단방사선과", "영상의학"] },
+  { name: "방사선종양학과", aliases: ["방사선종양학과", "방사선종양"] },
+  { name: "병리과", aliases: ["병리과", "진단병리과"] },
+  { name: "진단검사의학과", aliases: ["진단검사의학과", "진단검사"] },
+  { name: "핵의학과", aliases: ["핵의학과", "핵의학"] },
+  { name: "직업환경의학과", aliases: ["직업환경의학과", "산업의학과", "직업환경의학"] },
+  { name: "예방의학과", aliases: ["예방의학과", "예방의학"] },
+  { name: "내과", aliases: ["내과"] },
+];
+
+/** 긴 별칭부터 먼저 비교해 "소화기내과"가 "내과"보다 먼저 잡히게 한다. */
+const DEPARTMENT_ALIAS_ENTRIES: ReadonlyArray<{ alias: string; name: string }> = DEPARTMENT_DEFINITIONS
+  .flatMap((def) => def.aliases.map((alias) => ({ alias, name: def.name })))
+  .sort((a, b) => b.alias.length - a.alias.length);
+
+/**
+ * recommendedDepartment별 허용 가능한 연관 진료과(본과 + 직접 협진·유관 과).
+ * 여기 없는 과(예: 피부과 질환에 산부인과·이비인후과·치과·안과·비뇨의학과·
+ * 호흡기알레르기내과·정형외과)는 모델이 엉뚱하게 넣어도 최종 결과에서 제거한다.
+ */
+const DEPARTMENT_COMPATIBILITY: Record<string, readonly string[]> = {
+  피부과: ["피부과", "가정의학과", "마취통증의학과", "감염내과", "내과", "소아청소년과", "성형외과"],
+  이비인후과: ["이비인후과", "가정의학과", "소아청소년과", "내과", "호흡기알레르기내과", "감염내과", "신경과"],
+  호흡기알레르기내과: [
+    "호흡기알레르기내과",
+    "내과",
+    "가정의학과",
+    "소아청소년과",
+    "감염내과",
+    "이비인후과",
+    "응급의학과",
+  ],
+  소화기내과: ["소화기내과", "내과", "가정의학과", "소아청소년과", "외과", "감염내과"],
+  순환기내과: ["순환기내과", "내과", "가정의학과", "소아청소년과", "흉부외과", "신경과", "응급의학과"],
+  신장내과: ["신장내과", "내과", "가정의학과", "소아청소년과", "비뇨의학과", "외과"],
+  내분비내과: ["내분비내과", "내과", "가정의학과", "소아청소년과", "외과", "산부인과"],
+  혈액종양내과: ["혈액종양내과", "내과", "가정의학과", "소아청소년과", "외과"],
+  류마티스내과: [
+    "류마티스내과",
+    "내과",
+    "가정의학과",
+    "소아청소년과",
+    "정형외과",
+    "재활의학과",
+    "신장내과",
+    "피부과",
+  ],
+  감염내과: ["감염내과", "내과", "가정의학과", "소아청소년과", "피부과", "마취통증의학과"],
+  신경과: [
+    "신경과",
+    "신경외과",
+    "재활의학과",
+    "내과",
+    "가정의학과",
+    "소아청소년과",
+    "마취통증의학과",
+    "정신건강의학과",
+  ],
+  신경외과: ["신경외과", "신경과", "정형외과", "재활의학과", "마취통증의학과", "응급의학과", "내과"],
+  정신건강의학과: ["정신건강의학과", "신경과", "가정의학과", "소아청소년과", "내과"],
+  정형외과: [
+    "정형외과",
+    "재활의학과",
+    "신경외과",
+    "신경과",
+    "마취통증의학과",
+    "가정의학과",
+    "소아청소년과",
+    "류마티스내과",
+    "외과",
+    "응급의학과",
+  ],
+  외과: [
+    "외과",
+    "소아외과",
+    "소화기내과",
+    "흉부외과",
+    "성형외과",
+    "마취통증의학과",
+    "응급의학과",
+    "감염내과",
+    "가정의학과",
+    "소아청소년과",
+    "내과",
+  ],
+  소아외과: ["소아외과", "외과", "소아청소년과", "소화기내과", "비뇨의학과"],
+  흉부외과: ["흉부외과", "순환기내과", "호흡기알레르기내과", "외과", "가정의학과", "소아청소년과", "내과"],
+  성형외과: ["성형외과", "피부과", "외과", "정형외과", "이비인후과", "치과", "소아청소년과", "가정의학과"],
+  산부인과: ["산부인과", "가정의학과", "내과", "소아청소년과", "외과", "비뇨의학과", "내분비내과"],
+  비뇨의학과: ["비뇨의학과", "신장내과", "외과", "소아외과", "가정의학과", "내과", "소아청소년과"],
+  안과: ["안과", "신경과", "내분비내과", "가정의학과", "내과", "소아청소년과"],
+  치과: ["치과", "이비인후과", "가정의학과", "소아청소년과", "마취통증의학과"],
+  재활의학과: ["재활의학과", "정형외과", "신경과", "신경외과", "마취통증의학과", "가정의학과", "내과", "소아청소년과"],
+  마취통증의학과: ["마취통증의학과", "신경과", "신경외과", "정형외과", "재활의학과", "가정의학과", "내과"],
+  응급의학과: [
+    "응급의학과",
+    "외과",
+    "정형외과",
+    "신경외과",
+    "흉부외과",
+    "마취통증의학과",
+    "가정의학과",
+    "내과",
+    "소아청소년과",
+  ],
+  영상의학과: ["영상의학과", "내과", "가정의학과", "소아청소년과"],
+  방사선종양학과: ["방사선종양학과", "혈액종양내과", "외과", "내과"],
+  병리과: ["병리과", "내과", "가정의학과"],
+  진단검사의학과: ["진단검사의학과", "내과", "가정의학과", "소아청소년과"],
+  핵의학과: ["핵의학과", "내분비내과", "혈액종양내과", "내과"],
+  직업환경의학과: ["직업환경의학과", "가정의학과", "내과"],
+  예방의학과: ["예방의학과", "가정의학과", "내과"],
+  내과: [
+    "내과",
+    "가정의학과",
+    "소아청소년과",
+    "감염내과",
+    "소화기내과",
+    "순환기내과",
+    "신장내과",
+    "내분비내과",
+    "혈액종양내과",
+    "류마티스내과",
+    "호흡기알레르기내과",
+  ],
+};
+
+/** 진료과 문자열을 표준 진료과명으로 바꾼다. 알 수 없으면 null. */
+export function canonicalizeDepartment(raw: string): string | null {
+  const normalized = (raw ?? "").replace(/\s+/g, "").toLowerCase();
+  if (!normalized) return null;
+  for (const entry of DEPARTMENT_ALIAS_ENTRIES) {
+    if (normalized.includes(entry.alias.toLowerCase())) return entry.name;
+  }
+  return null;
+}
+
+/**
+ * recommendedDepartment에 대해 의학적으로 허용되는 연관 진료과 목록을 돌려준다.
+ * 추천 진료과 자체를 표준화하지 못하면 null(규칙 없음 → 필터 미적용).
+ */
+export function getAllowedDepartmentsFor(recommendedDepartment: string): string[] | null {
+  const canonical = canonicalizeDepartment(recommendedDepartment);
+  if (!canonical) return null;
+  const compat = DEPARTMENT_COMPATIBILITY[canonical];
+  if (compat) return [...compat];
+  return [canonical, "가정의학과", "내과", "소아청소년과"];
+}
+
+/**
+ * 모델이 topDoctors에 질환과 무관한 진료과 의사를 섞어 넣었을 때 최종 결과에서
+ * 자동으로 걸러낸다. 코드 레벨 최후 방어선이며, 극단적으로 필터 후 0명이 되면
+ * 원래 목록을 그대로 유지한다.
+ */
+export function filterTopDoctorsByDepartment(
+  doctors: TopDoctor[],
+  recommendedDepartment: string,
+): TopDoctor[] {
+  if (doctors.length === 0) return doctors;
+  const allowed = getAllowedDepartmentsFor(recommendedDepartment);
+  if (!allowed) return doctors;
+  const allowedSet = new Set(allowed);
+  const filtered = doctors.filter((doctor) => {
+    const department = canonicalizeDepartment(doctor.department);
+    return department !== null && allowedSet.has(department);
+  });
+  return filtered.length > 0 ? filtered : doctors;
+}
+
 /** 참고용 국내 주요 의료진 최대 5명을 정리한다. */
 export function buildTopDoctors(value: unknown): TopDoctor[] {
   if (!Array.isArray(value)) return [];
@@ -248,9 +476,15 @@ export function buildResult(
     modelTopDoctors[0]?.department ||
     "가정의학과";
   const koreanName = clampText(model.koreanName, 80) || clampText(query, 80);
-  const topDoctors =
+  // 코드 레벨 최종 필터: recommendedDepartment와 무관한 진료과 의사를 제거한다.
+  // (필터 후 0명이 되는 극단 케이스만 modelTopDoctors 원본 유지)
+  const relevantTopDoctors =
     modelTopDoctors.length > 0
-      ? modelTopDoctors
+      ? filterTopDoctorsByDepartment(modelTopDoctors, recommendedDepartment)
+      : [];
+  const topDoctors =
+    relevantTopDoctors.length > 0
+      ? relevantTopDoctors
       : buildFallbackTopDoctors(recommendedDepartment, koreanName);
   const summary = buildDiseaseSummary(model.summary);
 
